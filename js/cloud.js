@@ -49,21 +49,30 @@
       this.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
         auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
       });
+      // supabase-js holds an auth lock while this callback runs: calling any other Supabase
+      // method inside it deadlocks (the page then hangs on boot). Defer all work to the next tick.
       this.client.auth.onAuthStateChange((event, session) => {
-        const before = this.user && this.user.id;
-        this.user = session ? session.user : null;
-        if (event === 'PASSWORD_RECOVERY') this.emit('recovery');
-        if ((this.user && this.user.id) !== before) {
-          this.setStatus(this.user ? 'idle' : 'off');
-          this.emit('auth', event);
-          if (this.user) this.afterLogin();
-        }
+        setTimeout(() => {
+          const before = this.user && this.user.id;
+          this.user = session ? session.user : null;
+          if (event === 'PASSWORD_RECOVERY') this.emit('recovery');
+          if ((this.user && this.user.id) !== before) {
+            this.setStatus(this.user ? 'idle' : 'off');
+            this.emit('auth', event);
+            if (this.user) this.afterLogin();
+          }
+        }, 0);
       });
       try {
-        const { data } = await this.client.auth.getSession();
-        this.user = data.session ? data.session.user : null;
-        this.setStatus(this.user ? 'idle' : 'off');
-        if (this.user) this.afterLogin();
+        // never let the account system block the app from opening
+        const timeout = new Promise((resolve) => setTimeout(() => resolve({ data: { session: null }, timedOut: true }), 5000));
+        const res = await Promise.race([this.client.auth.getSession(), timeout]);
+        if (res.timedOut) console.warn('Supabase getSession timed out — continuing without waiting');
+        else {
+          this.user = res.data.session ? res.data.session.user : null;
+          this.setStatus(this.user ? 'idle' : 'off');
+          if (this.user) setTimeout(() => this.afterLogin(), 0);
+        }
       } catch (e) { console.warn(e); }
       // ?code=… (email confirm / password reset) has been handled by supabase-js — clean the address bar
       const qs = new URLSearchParams(location.search);
@@ -128,6 +137,8 @@
 
     /** Merge cloud progress into this browser (a lesson/exercise done anywhere counts). */
     async afterLogin() {
+      if (!this.user || this.mergedFor === this.user.id) return;
+      this.mergedFor = this.user.id;
       this.mergingProgress = true;
       try {
         const remote = (await this.pullProgress()) || {};
