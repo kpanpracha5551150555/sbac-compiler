@@ -5,7 +5,7 @@
   const { h, icon, toast, modal, confirmBox, promptBox, popupMenu } = U;
   const ws = S.ws, store = S.store, engine = S.engine, D = S.dialects;
 
-  let root, cm, els = {}, docs = new Map(), side = null, outTab = 'io', lastOut = null, errMark = null;
+  let root, cm, els = {}, docs = new Map(), side = null, lastSide = 'files', outTab = 'io', lastOut = null, errMark = null;
   let topCenter, topRight;
 
   /* ---------------- build ---------------- */
@@ -14,22 +14,22 @@
     els.ide = h('div', { class: 'ide' });
     if (st.outW) els.ide.style.setProperty('--out-w', st.outW + 'px');
 
-    // left rail
-    const railBtn = (id, ic, title) => h('button', { class: 'icon-btn', title, 'aria-label': title, dataset: { panel: id }, onclick: () => toggleSide(id) }, icon(ic));
-    els.rail = h('div', { class: 'rail' },
-      railBtn('files', 'files', 'ไฟล์และโปรเจกต์'),
-      railBtn('search', 'search', 'ค้นหา / แทนที่'),
-      railBtn('db', 'db', 'ฐานข้อมูล (ตารางและคอลัมน์)'),
-      railBtn('snippets', 'code', 'โค้ดสำเร็จรูป'),
-      h('div', { class: 'spacer' }),
-      railBtn('history', 'history', 'ประวัติการรัน'),
-      railBtn('settings', 'settings', 'ตั้งค่า'));
+    // side panel: tool tabs on top (Explorer, search, database, snippets, history, settings)
+    const toolBtn = (id, ic, title) => h('button', { title, 'aria-label': title, dataset: { panel: id }, onclick: () => toggleSide(id, true) }, icon(ic));
+    els.sideTabs = h('div', { class: 'side-tabs', role: 'tablist' },
+      toolBtn('files', 'files', 'Explorer — ไฟล์และโปรเจกต์'),
+      toolBtn('search', 'search', 'ค้นหา / แทนที่ (Ctrl + F)'),
+      toolBtn('db', 'db', 'ฐานข้อมูล — ตารางและคอลัมน์'),
+      toolBtn('snippets', 'code', 'โค้ดสำเร็จรูป'),
+      toolBtn('history', 'history', 'ประวัติการรัน'),
+      toolBtn('settings', 'settings', 'ตั้งค่า'));
     els.side = h('div', { class: 'side' });
 
-    // editor column
+    // editor column: [sidebar toggle][file tabs]
     els.tabs = h('div', { class: 'tabs', role: 'tablist' });
+    els.sideToggle = h('button', { class: 'side-toggle', title: 'แสดง/ซ่อนแผงด้านข้าง (Ctrl + B)', 'aria-label': 'แสดงหรือซ่อนแผงด้านข้าง', onclick: () => toggleSide(side ? null : lastSide) }, icon('sidebar'));
     els.host = h('div', { class: 'editor-host' });
-    const editorCol = h('div', { class: 'editor-col' }, els.tabs, els.host);
+    const editorCol = h('div', { class: 'editor-col' }, h('div', { class: 'tabs-row' }, els.sideToggle, els.tabs), els.host);
 
     // splitter
     els.splitter = h('div', { class: 'splitter', title: 'ลากเพื่อปรับขนาด' });
@@ -47,7 +47,7 @@
           h('button', { class: 'icon-btn', title: 'ล้างผลลัพธ์', onclick: () => { lastOut = null; renderOut(); } }, icon('trash')))),
       els.outBody);
 
-    els.ide.append(els.rail, els.side, editorCol, els.splitter, out);
+    els.ide.append(els.side, editorCol, els.splitter, out);
 
     // status bar
     els.stState = h('span', { class: 'st ok' }, icon('checkCircle'), 'Ready');
@@ -57,8 +57,8 @@
     els.stTheme = h('button', { onclick: () => S.app.toggleTheme() });
     els.stCloud = h('span', { class: 'st cloud-st' });
     root.append(els.ide, h('div', { class: 'statusbar' },
-      els.stState, els.stPos, els.stDialect, els.stDb, h('span', { class: 'grow' }), els.stCloud,
-      els.stTheme, h('a', { href: '#/tutorial', class: 'st' }, icon('book'), 'บทเรียน')));
+      els.stState, els.stDialect, els.stDb, h('span', { class: 'grow' }), els.stCloud, els.stPos,
+      h('span', { class: 'st hide-sm' }, 'UTF-8'), h('span', { class: 'st hide-sm' }, 'SQL')));
 
     // editor
     cm = U.codeEditor(els.host, { onRun: () => run() });
@@ -66,6 +66,7 @@
       'Ctrl-S': () => saveProject(), 'Cmd-S': () => saveProject(),
       'Shift-Ctrl-Enter': () => run('all'),
       'Ctrl-F': () => toggleSide('search', true), 'Cmd-F': () => toggleSide('search', true),
+      'Ctrl-B': () => toggleSide(side ? null : lastSide), 'Cmd-B': () => toggleSide(side ? null : lastSide),
     });
     cm.on('cursorActivity', () => {
       const c = cm.getCursor();
@@ -80,6 +81,9 @@
     ws.on(onWs);
     if (S.cloud) S.cloud.on((type) => { if (type === 'status' || type === 'auth') paintCloud(); if (type === 'auth' && side === 'files') renderSide(); });
     paintCloud();
+    // open the Explorer by default on wide screens (remembered)
+    const sideOpen = st.sideOpen != null ? st.sideOpen : window.innerWidth > 1100;
+    if (sideOpen) toggleSide(st.sidePanel || 'files', true);
   }
 
   function buildTop() {
@@ -89,13 +93,13 @@
     els.dialect = h('select', { class: 'select-brand', 'aria-label': 'เลือกฐานข้อมูล', onchange: (e) => changeDialect(e.target.value) },
       D.list.map((d) => h('option', { value: d.id }, d.label)));
     topCenter = [
-      h('a', { class: 'btn btn-green', href: '#/templates', title: 'เลือกแม่แบบ' }, icon('template'), h('span', { class: 'lbl-hide-sm' }, 'แม่แบบ')),
-      h('div', { class: 'select-wrap' }, els.dialect),
+      h('div', { class: 'select-wrap', title: 'เลือกฐานข้อมูล / ภาษา SQL' }, els.dialect),
       els.runBtn,
-      h('button', { class: 'icon-btn', title: 'เมนูเพิ่มเติม', onclick: (e) => moreMenu(e.currentTarget) }, icon('more')),
+      h('button', { class: 'icon-btn', title: 'เมนูเพิ่มเติม: รันทุกแท็บ, Reset DB, ดาวน์โหลด…', onclick: (e) => moreMenu(e.currentTarget) }, icon('more')),
     ];
     topRight = [
-      h('button', { class: 'btn', onclick: () => saveProject(), title: 'บันทึก (Ctrl + S)' }, icon('save'), h('span', { class: 'btn-label' }, 'Save')),
+      h('a', { class: 'btn btn-ghost btn-sm', href: '#/templates', title: 'เลือกแม่แบบ' }, icon('template'), h('span', { class: 'btn-label' }, 'แม่แบบ')),
+      h('button', { class: 'btn btn-sm', onclick: () => saveProject(), title: 'บันทึก (Ctrl + S)' }, icon('save'), h('span', { class: 'btn-label' }, 'บันทึก')),
       h('button', { class: 'icon-btn', onclick: share, title: 'แชร์ลิงก์' }, icon('share')),
     ];
   }
@@ -271,9 +275,12 @@
 
   /* ---------------- side panels ---------------- */
   function toggleSide(id, forceOpen) {
-    side = side === id && !forceOpen ? null : id;
-    els.ide.style.setProperty('--side-w', side ? '264px' : '0px');
-    U.$$('.rail .icon-btn', root).forEach((b) => b.classList.toggle('active', b.dataset.panel === side));
+    side = id == null ? null : (side === id && !forceOpen ? null : id);
+    if (side) lastSide = side;
+    store.setSettings({ sideOpen: !!side, sidePanel: lastSide });
+    els.ide.style.setProperty('--side-w', side ? '260px' : '0px');
+    U.$$('.side-tabs button', root).forEach((b) => b.classList.toggle('active', b.dataset.panel === side));
+    els.sideToggle.classList.toggle('active', !!side);
     renderSide();
     setTimeout(() => cm.refresh(), 0);
   }
@@ -284,7 +291,7 @@
     const titles = { files: 'Explorer', search: 'ค้นหา', db: 'ฐานข้อมูล', snippets: 'โค้ดสำเร็จรูป', history: 'ประวัติการรัน', settings: 'ตั้งค่า' };
     const head = h('div', { class: 'side-head' }, titles[side]);
     const body = h('div', { class: 'side-body' });
-    el.append(head, body);
+    el.append(els.sideTabs, head, body);
     ({ files: sideFiles, search: sideSearch, db: sideDb, snippets: sideSnippets, history: sideHistory, settings: sideSettings })[side](body, head);
   }
 

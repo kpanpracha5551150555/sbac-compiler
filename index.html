@@ -5,59 +5,68 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SBAC Compiler</title>
   <meta name="description" content="SBAC Compiler — เขียนและรัน SQL ออนไลน์ พร้อมแม่แบบ บทเรียน หน้าตาราง และแบบฝึกหัด">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233f4fe0'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f5dff'/%3E%3Cpath d='M12 10l-6 6 6 6M20 10l6 6-6 6' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/hint/show-hint.min.css">
-  <link rel="stylesheet" href="css/app.css?v=12">
+  <link rel="stylesheet" href="css/app.css?v=13">
   <script>
     (function () {
       try {
         var t = localStorage.getItem('sbac:theme');
-        if (t === '"light"' || t === '"dark"') document.documentElement.setAttribute('data-theme', JSON.parse(t));
+        document.documentElement.setAttribute('data-theme', t === '"light"' ? 'light' : 'dark');
       } catch (e) {}
     })();
   </script>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#/editor" aria-label="SBAC Compiler หน้าแรก">
-      <span class="brand-logo" aria-hidden="true">
-        <svg viewBox="0 0 32 32"><path d="M12 10l-6 6 6 6M20 10l6 6-6 6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </span>
-      <span class="brand-name">SBAC<span>Compiler</span></span>
-    </a>
-
-    <nav class="mainnav" aria-label="เมนูหลัก">
-      <a href="#/editor" data-page="editor">คอมไพเลอร์</a>
-      <a href="#/templates" data-page="templates">แม่แบบ</a>
-      <a href="#/tutorial" data-page="tutorial">บทเรียน</a>
-      <a href="#/tables" data-page="tables">ตาราง</a>
-      <a href="#/exercises" data-page="exercises">แบบฝึกหัด</a>
-      <a href="#/classroom" data-page="classroom">ห้องเรียน</a>
-      <a href="#/projects" data-page="projects">งานของฉัน</a>
+  <div class="shell">
+    <nav class="activitybar" aria-label="เมนูหลัก">
+      <a class="ab-brand" href="#/home" aria-label="SBAC Compiler หน้าแรก" title="SBAC Compiler">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M12 10l-6 6 6 6M20 10l6 6-6 6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </a>
+      <a class="ab-item" href="#/home" data-page="home" data-icon="home" title="หน้าแรก"><span class="ab-label">หน้าแรก</span></a>
+      <a class="ab-item" href="#/editor" data-page="editor" data-icon="code" title="คอมไพเลอร์ — เขียนและรัน SQL"><span class="ab-label">คอมไพเลอร์</span></a>
+      <a class="ab-item" href="#/templates" data-page="templates" data-icon="template" title="แม่แบบ"><span class="ab-label">แม่แบบ</span></a>
+      <a class="ab-item" href="#/tutorial" data-page="tutorial" data-icon="book" title="บทเรียน"><span class="ab-label">บทเรียน</span></a>
+      <a class="ab-item" href="#/tables" data-page="tables" data-icon="table" title="ตารางในฐานข้อมูล"><span class="ab-label">ตาราง</span></a>
+      <a class="ab-item" href="#/exercises" data-page="exercises" data-icon="target" title="แบบฝึกหัด"><span class="ab-label">ฝึกหัด</span></a>
+      <a class="ab-item" href="#/classroom" data-page="classroom" data-icon="users" title="ห้องเรียน"><span class="ab-label">ห้องเรียน</span></a>
+      <a class="ab-item" href="#/projects" data-page="projects" data-icon="files" title="งานของฉัน"><span class="ab-label">งานของฉัน</span></a>
+      <div class="ab-spacer"></div>
+      <button class="ab-item" id="themeBtn" type="button" title="สลับธีมสว่าง/มืด" aria-label="สลับธีม"></button>
     </nav>
 
-    <div class="top-center" id="topCenter"></div>
+    <div class="shell-main">
+      <header class="topbar">
+        <div class="crumbs">
+          <span class="brand-name">SBAC <b>Compiler</b></span>
+          <span class="sep">/</span>
+          <span class="here" id="pageTitle"></span>
+        </div>
+        <div class="top-center" id="topCenter"></div>
+        <div class="top-right">
+          <div id="topRight" class="top-right-slot"></div>
+          <div id="accountSlot" class="top-right-slot"></div>
+        </div>
+      </header>
 
-    <div class="top-right">
-      <button class="icon-btn" id="themeBtn" title="สลับธีมสว่าง/มืด" aria-label="สลับธีม"></button>
-      <div id="topRight" class="top-right-slot"></div>
-      <div id="accountSlot" class="top-right-slot"></div>
+      <main id="app">
+        <section class="page page-scroll" id="page-home" hidden></section>
+        <section class="page" id="page-editor" hidden></section>
+        <section class="page page-scroll" id="page-templates" hidden></section>
+        <section class="page" id="page-tutorial" hidden></section>
+        <section class="page" id="page-tables" hidden></section>
+        <section class="page" id="page-exercises" hidden></section>
+        <section class="page page-scroll" id="page-projects" hidden></section>
+        <section class="page page-scroll" id="page-classroom" hidden></section>
+      </main>
     </div>
-  </header>
-
-  <main id="app">
-    <section class="page" id="page-editor" hidden></section>
-    <section class="page page-scroll" id="page-templates" hidden></section>
-    <section class="page" id="page-tutorial" hidden></section>
-    <section class="page" id="page-tables" hidden></section>
-    <section class="page" id="page-exercises" hidden></section>
-    <section class="page page-scroll" id="page-projects" hidden></section>
-    <section class="page page-scroll" id="page-classroom" hidden></section>
-  </main>
+  </div>
 
   <div id="boot" class="boot">
     <div class="boot-card">
@@ -81,27 +90,28 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.47.10/dist/umd/supabase.min.js"></script>
 
   <!-- App -->
-  <script src="js/config.js?v=12"></script>
-  <script src="js/util.js?v=12"></script>
-  <script src="js/store.js?v=12"></script>
-  <script src="js/dialects.js?v=12"></script>
-  <script src="js/engine.js?v=12"></script>
-  <script src="js/remote.js?v=12"></script>
-  <script src="js/cloud.js?v=12"></script>
-  <script src="js/account.js?v=12"></script>
-  <script src="js/classroom.js?v=12"></script>
-  <script src="js/data/datasets.js?v=12"></script>
-  <script src="js/data/templates.js?v=12"></script>
-  <script src="js/data/lessons.js?v=12"></script>
-  <script src="js/data/exercises.js?v=12"></script>
-  <script src="js/workspace.js?v=12"></script>
-  <script src="js/pages/editor.js?v=12"></script>
-  <script src="js/pages/templates.js?v=12"></script>
-  <script src="js/pages/tutorial.js?v=12"></script>
-  <script src="js/pages/tables.js?v=12"></script>
-  <script src="js/pages/exercises.js?v=12"></script>
-  <script src="js/pages/projects.js?v=12"></script>
-  <script src="js/pages/classroom.js?v=12"></script>
-  <script src="js/app.js?v=12"></script>
+  <script src="js/config.js?v=13"></script>
+  <script src="js/util.js?v=13"></script>
+  <script src="js/store.js?v=13"></script>
+  <script src="js/dialects.js?v=13"></script>
+  <script src="js/engine.js?v=13"></script>
+  <script src="js/remote.js?v=13"></script>
+  <script src="js/cloud.js?v=13"></script>
+  <script src="js/account.js?v=13"></script>
+  <script src="js/classroom.js?v=13"></script>
+  <script src="js/data/datasets.js?v=13"></script>
+  <script src="js/data/templates.js?v=13"></script>
+  <script src="js/data/lessons.js?v=13"></script>
+  <script src="js/data/exercises.js?v=13"></script>
+  <script src="js/workspace.js?v=13"></script>
+  <script src="js/pages/editor.js?v=13"></script>
+  <script src="js/pages/templates.js?v=13"></script>
+  <script src="js/pages/tutorial.js?v=13"></script>
+  <script src="js/pages/tables.js?v=13"></script>
+  <script src="js/pages/exercises.js?v=13"></script>
+  <script src="js/pages/projects.js?v=13"></script>
+  <script src="js/pages/classroom.js?v=13"></script>
+  <script src="js/pages/home.js?v=13"></script>
+  <script src="js/app.js?v=13"></script>
 </body>
 </html>

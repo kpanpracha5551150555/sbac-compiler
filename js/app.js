@@ -2,8 +2,8 @@
 (function (S) {
   'use strict';
   const U = S.util;
-  const PAGES = ['editor', 'templates', 'tutorial', 'tables', 'exercises', 'classroom', 'projects'];
-  const TITLES = { editor: 'Compiler', templates: 'แม่แบบ', tutorial: 'บทเรียน', tables: 'ตาราง', exercises: 'แบบฝึกหัด', projects: 'งานของฉัน', classroom: 'ห้องเรียน' };
+  const PAGES = ['home', 'editor', 'templates', 'tutorial', 'tables', 'exercises', 'classroom', 'projects'];
+  const TITLES = { home: 'หน้าแรก', editor: 'คอมไพเลอร์', templates: 'แม่แบบ', tutorial: 'บทเรียน', tables: 'ตาราง', exercises: 'แบบฝึกหัด', projects: 'งานของฉัน', classroom: 'ห้องเรียน' };
   let current = null;
 
   function parse() {
@@ -12,7 +12,7 @@
     const path = qi < 0 ? raw : raw.slice(0, qi);
     const qs = qi < 0 ? '' : raw.slice(qi + 1);
     const parts = path.split('/').filter(Boolean);
-    const page = PAGES.includes(parts[0]) ? parts[0] : 'editor';
+    const page = PAGES.includes(parts[0]) ? parts[0] : (parts.length ? 'editor' : 'home');
     return { page, params: parts.slice(1), query: new URLSearchParams(qs) };
   }
 
@@ -20,7 +20,8 @@
     U.closeMenus();
     const r = parse();
     PAGES.forEach((p) => { document.getElementById('page-' + p).hidden = p !== r.page; });
-    U.$$('.mainnav a').forEach((a) => a.classList.toggle('active', a.dataset.page === r.page));
+    U.$$('.activitybar .ab-item[data-page]').forEach((a) => a.classList.toggle('active', a.dataset.page === r.page));
+    U.$('#pageTitle').textContent = TITLES[r.page];
     const center = U.$('#topCenter'), right = U.$('#topRight');
     if (current !== r.page) {
       center.innerHTML = ''; right.innerHTML = '';
@@ -28,7 +29,7 @@
       if (top) { center.append(...top.center); right.append(...top.right); }
     }
     current = r.page;
-    document.title = `${TITLES[r.page]} · SBAC Compiler`;
+    document.title = r.page === 'home' ? 'SBAC Compiler — ห้องปฏิบัติการ SQL' : `${TITLES[r.page]} · SBAC Compiler`;
     S.pages[r.page].show(r);
   }
 
@@ -41,8 +42,11 @@
   function paintThemeBtn() {
     const b = U.$('#themeBtn');
     b.innerHTML = '';
-    b.append(U.icon(isDark() ? 'sun' : 'moon'));
+    b.append(U.icon(isDark() ? 'sun' : 'moon'), U.h('span', { class: 'ab-label' }, isDark() ? 'สว่าง' : 'มืด'));
     b.title = isDark() ? 'เปลี่ยนเป็นธีมสว่าง' : 'เปลี่ยนเป็นธีมมืด';
+  }
+  function paintNavIcons() {
+    U.$$('.activitybar [data-icon]').forEach((a) => a.prepend(U.icon(a.dataset.icon)));
   }
   function toggleTheme() {
     const next = isDark() ? 'light' : 'dark';
@@ -55,6 +59,7 @@
   S.app = { toggleTheme, isDark, route };
 
   async function boot() {
+    paintNavIcons();
     paintThemeBtn();
     U.$('#themeBtn').addEventListener('click', toggleTheme);
     if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { paintThemeBtn(); PAGES.forEach((p) => S.pages[p].onTheme && S.pages[p].onTheme()); });
