@@ -24,10 +24,10 @@
 
 ## วิธีรัน
 
-ไม่ต้องติดตั้งอะไร — เปิด `index.html` ผ่านเว็บเซิร์ฟเวอร์ใดก็ได้ เช่น
+ไม่ต้องติดตั้งอะไร — เปิด `web/index.html` ผ่านเว็บเซิร์ฟเวอร์ใดก็ได้ เช่น
 
 ```bash
-python -m http.server 5173
+python -m http.server 5173 --directory web
 ```
 
 แล้วเปิด http://localhost:5173 (ครั้งแรกต้องต่ออินเทอร์เน็ตเพื่อโหลด CodeMirror และ sql.js จาก cdnjs)
@@ -79,7 +79,7 @@ npm start
 3. **Authentication → URL Configuration**
    - Site URL: `https://kpanpracha5551150555.github.io/sbac-compiler/`
    - Redirect URLs: เพิ่ม `http://127.0.0.1:5199/**` และ `http://127.0.0.1:5173/**` (ไว้ทดสอบในเครื่อง)
-4. **Project Settings → API** คัดลอก **Project URL** และ **anon public key** ใส่ใน [`js/config.js`](js/config.js)
+4. **Project Settings → API** คัดลอก **Project URL** และ **anon public key** ใส่ใน [`web/js/config.js`](web/js/config.js)
    (anon key เปิดเผยได้ตามการออกแบบของ Supabase — ห้ามใช้ `service_role` key)
 
 > อีเมลยืนยันของ Supabase แบบฟรีส่งได้ไม่กี่ฉบับต่อชั่วโมง ถ้าจะให้นักเรียนทั้งห้องสมัครพร้อมกัน
@@ -99,26 +99,28 @@ npm start
 ## โครงสร้างโปรเจกต์
 
 ```
-index.html            โครงหน้า
-css/app.css           ธีมและ layout
-js/util.js            helper UI (modal, toast, ตารางผลลัพธ์, CSV, แชร์ลิงก์)
-js/store.js           บันทึกลง localStorage
-js/dialects.js        แปลง T-SQL / MySQL → SQLite
-js/engine.js          ตัวรัน SQL, schema, ตัวตรวจคำตอบ
-js/remote.js          เชื่อมต่อเซิร์ฟเวอร์ SQL Server จริง (เฟส 2)
-js/config.js          ค่า Supabase (เฟส 3)
-js/cloud.js           ล็อกอิน + เก็บโปรเจกต์/ความคืบหน้าบนคลาวด์ (เฟส 3)
-js/account.js         ปุ่มบัญชี หน้าต่างล็อกอิน/สมัคร/ลืมรหัสผ่าน (เฟส 3)
-js/pages/projects.js  หน้า "งานของฉัน" (เฟส 3)
+.github/workflows/pages.yml  deploy โฟลเดอร์ web/ ขึ้น GitHub Pages
+docs/database-erd.svg ER diagram ของฐานข้อมูล
+web/index.html        โครงหน้า
+web/css/app.css       ธีมและ layout
+web/js/util.js        helper UI (modal, toast, ตารางผลลัพธ์, CSV, แชร์ลิงก์)
+web/js/store.js       บันทึกลง localStorage
+web/js/dialects.js    แปลง T-SQL / MySQL → SQLite
+web/js/engine.js      ตัวรัน SQL, schema, ตัวตรวจคำตอบ
+web/js/remote.js      เชื่อมต่อเซิร์ฟเวอร์ SQL Server จริง (เฟส 2)
+web/js/config.js      ค่า Supabase (เฟส 3)
+web/js/cloud.js       ล็อกอิน + เก็บโปรเจกต์/ความคืบหน้าบนคลาวด์ (เฟส 3)
+web/js/account.js     ปุ่มบัญชี หน้าต่างล็อกอิน/สมัคร/ลืมรหัสผ่าน (เฟส 3)
+web/js/pages/projects.js หน้า "งานของฉัน" (เฟส 3)
 supabase/schema.sql   ตารางและ Row Level Security บน Supabase (เฟส 3)
 supabase/classroom.sql ห้องเรียน งาน การส่งงาน + RLS (เฟส 4)
-js/classroom.js       ข้อมูลห้องเรียน + ตรวจโจทย์ (เฟส 4)
-js/pages/classroom.js หน้าห้องเรียน ครู/นักเรียน สมุดคะแนน (เฟส 4)
+web/js/classroom.js   ข้อมูลห้องเรียน + ตรวจโจทย์ (เฟส 4)
+web/js/pages/classroom.js หน้าห้องเรียน ครู/นักเรียน สมุดคะแนน (เฟส 4)
 server/server.js      API server: Node.js + msnodesqlv8 → SQL Server (เฟส 2)
-js/workspace.js       workspace ปัจจุบัน (ไฟล์ + ฐานข้อมูล)
-js/data/*.js          ชุดข้อมูล แม่แบบ บทเรียน แบบฝึกหัด
-js/pages/*.js         หน้า Compiler / แม่แบบ / บทเรียน / ตาราง / แบบฝึกหัด
-js/app.js             router, ธีม, เริ่มระบบ
+web/js/workspace.js   workspace ปัจจุบัน (ไฟล์ + ฐานข้อมูล)
+web/js/data/*.js      ชุดข้อมูล แม่แบบ บทเรียน แบบฝึกหัด
+web/js/pages/*.js     หน้า Compiler / แม่แบบ / บทเรียน / ตาราง / แบบฝึกหัด
+web/js/app.js         router, ธีม, เริ่มระบบ
 ```
 
 แผนงานและเฟสถัดไปอยู่ใน [PLAN.md](PLAN.md)

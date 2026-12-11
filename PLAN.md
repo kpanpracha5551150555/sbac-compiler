@@ -20,22 +20,23 @@
 
 ```
 sbac-compiler/
-├── index.html          โครงหน้า + โหลดสคริปต์ (CodeMirror, sql.js จาก cdnjs)
-├── css/app.css         ธีมสว่าง/มืด, layout ทุกหน้า
-└── js/
-    ├── util.js         helper: DOM, toast, modal, ตารางผลลัพธ์, CSV
-    ├── store.js        บันทึกลง localStorage (workspace, โปรเจกต์, ความคืบหน้า, ประวัติ)
-    ├── dialects.js     แปลง T-SQL / MySQL → SQLite (IDENTITY, TOP, GO, N'..', PRINT, + ต่อสตริง ฯลฯ)
-    ├── engine.js       ตัวรัน SQL (sql.js / WASM), แยก batch, นับ rows affected, ฟังก์ชัน T-SQL เพิ่ม
-    ├── data/templates.js   ข้อมูลแม่แบบ
-    ├── data/lessons.js     เนื้อหาบทเรียน
-    ├── data/exercises.js   โจทย์แบบฝึกหัด + เฉลย
-    ├── pages/editor.js     หน้า Compiler
-    ├── pages/templates.js  หน้าแม่แบบ
-    ├── pages/tutorial.js   หน้าบทเรียน
-    ├── pages/tables.js     หน้าตาราง
-    ├── pages/exercises.js  หน้าแบบฝึกหัด
-    └── app.js          router (#/...), แถบนำทาง, ธีม
+└── web/
+    ├── index.html          โครงหน้า + โหลดสคริปต์ (CodeMirror, sql.js จาก cdnjs)
+    ├── css/app.css         ธีมสว่าง/มืด, layout ทุกหน้า
+    └── js/
+        ├── util.js         helper: DOM, toast, modal, ตารางผลลัพธ์, CSV
+        ├── store.js        บันทึกลง localStorage (workspace, โปรเจกต์, ความคืบหน้า, ประวัติ)
+        ├── dialects.js     แปลง T-SQL / MySQL → SQLite (IDENTITY, TOP, GO, N'..', PRINT, + ต่อสตริง ฯลฯ)
+        ├── engine.js       ตัวรัน SQL (sql.js / WASM), แยก batch, นับ rows affected, ฟังก์ชัน T-SQL เพิ่ม
+        ├── data/templates.js   ข้อมูลแม่แบบ
+        ├── data/lessons.js     เนื้อหาบทเรียน
+        ├── data/exercises.js   โจทย์แบบฝึกหัด + เฉลย
+        ├── pages/editor.js     หน้า Compiler
+        ├── pages/templates.js  หน้าแม่แบบ
+        ├── pages/tutorial.js   หน้าบทเรียน
+        ├── pages/tables.js     หน้าตาราง
+        ├── pages/exercises.js  หน้าแบบฝึกหัด
+        └── app.js          router (#/...), แถบนำทาง, ธีม
 ```
 
 - **SQL engine**: SQLite (sql.js WASM) + ชั้นแปลภาษา (dialect layer) ให้เขียนแบบ SQL Server / MySQL ได้
@@ -71,10 +72,10 @@ sbac-compiler/
 
 ## 5. วิธีรัน
 
-เปิดไฟล์ `index.html` ได้เลย หรือรันเซิร์ฟเวอร์:
+เปิดไฟล์ `web/index.html` ได้เลย หรือรันเซิร์ฟเวอร์:
 
 ```bash
-npx serve -l 5173 .
+npx serve -l 5173 web
 ```
 
 แล้วเปิด http://localhost:5173 (ต้องต่ออินเทอร์เน็ตครั้งแรกเพื่อโหลด CodeMirror และ sql.js จาก cdnjs)

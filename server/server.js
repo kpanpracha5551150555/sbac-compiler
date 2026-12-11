@@ -10,7 +10,7 @@ const CFG = {
   maxDbMB: +(process.env.SBAC_MAX_DB_MB || 64), idleMinutes: +(process.env.SBAC_IDLE_MINUTES || 120), maxSessions: +(process.env.SBAC_MAX_SESSIONS || 200),
   runsPerMinute: +(process.env.SBAC_RUNS_PER_MINUTE || 60),
   origins: (process.env.SBAC_ALLOWED_ORIGINS || 'https://kpanpracha5551150555.github.io').split(',').map((s) => s.trim()).filter(Boolean),
-  staticRoot: path.resolve(__dirname, '..'),
+  staticRoot: path.resolve(__dirname, '..', 'web'),
 };
 const RUNNER = 'sbac_runner';
 
