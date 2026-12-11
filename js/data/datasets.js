@@ -1,4 +1,3 @@
-/* SBAC Compiler — sample datasets (portable SQL: works in SQL Server / MySQL / SQLite modes) */
 (function (S) {
   'use strict';
 

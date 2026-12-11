@@ -1,4 +1,3 @@
-/* SBAC Compiler — client for the Phase 2 server (real Microsoft SQL Server) */
 (function (S) {
   'use strict';
   const store = S.store;
@@ -33,7 +32,7 @@
   const remote = {
     cache: [],
     info: null,
-    status: 'unknown', // unknown | ok | down
+    status: 'unknown',
 
     url() { return String(store.settings().serverUrl || (location.port === '5199' ? location.origin : DEFAULT_URL)).trim().replace(/\/+$/, ''); },
     defaultUrl: DEFAULT_URL,
@@ -61,7 +60,7 @@
         throw err;
       } finally { clearTimeout(timer); }
       let json = {};
-      try { json = await res.json(); } catch (e) { /* ignore */ }
+      try { json = await res.json(); } catch (e) {  }
       if (!res.ok || json.ok === false && json.error) {
         const err = new Error(json.error || `เซิร์ฟเวอร์ตอบกลับ ${res.status}`);
         if (res.status === 500) {

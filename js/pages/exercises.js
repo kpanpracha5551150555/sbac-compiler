@@ -1,4 +1,3 @@
-/* SBAC Compiler — Exercises page */
 (function (S) {
   'use strict';
   const U = S.util;
@@ -7,7 +6,6 @@
   const LEVELS = { easy: 'ง่าย', medium: 'ปานกลาง', hard: 'ยาก' };
   let root, filter = { level: 'all', topic: 'all', q: '' }, cm = null;
 
-  /* ---------------- list ---------------- */
   function renderList() {
     cm = null;
     root.innerHTML = '';
@@ -55,7 +53,6 @@
     root.append(c);
   }
 
-  /* ---------------- detail ---------------- */
   function renderDetail(ex) {
     root.innerHTML = '';
     root.classList.remove('page-scroll');
@@ -64,7 +61,6 @@
     const st = store.exerciseState(ex.id);
     const ds = S.datasets[ex.dataset];
 
-    // left: problem
     const hintBox = h('div', { class: 'hint-box', hidden: true }, '💡 ', ex.hint);
     const expectedBox = h('details', { class: 'dataset-box' }, h('summary', null, 'ผลลัพธ์ที่ควรได้'));
     expectedBox.addEventListener('toggle', () => {
@@ -84,7 +80,6 @@
       ex.check ? h('p', { class: 'muted small' }, 'ข้อนี้ตรวจจากข้อมูลในตารางหลังโค้ดของคุณทำงาน — ไม่ต้อง SELECT เอง') : null,
       hintBox, expectedBox, dsBox);
 
-    // right: editor + output
     const host = h('div', { class: 'ex-editor' });
     const out = h('div', { class: 'ex-out' }, h('div', { class: 'out-placeholder' }, 'กด "รัน" เพื่อลองดูผล หรือ "ส่งคำตอบ" เพื่อตรวจ'));
     const run = () => {

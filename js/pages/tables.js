@@ -1,11 +1,10 @@
-/* SBAC Compiler — Tables page: browse the workspace database */
 (function (S) {
   'use strict';
   const U = S.util;
   const { h, icon, toast, modal, confirmBox } = U;
   const engine = S.engine;
   let root, current = null, sub = 'data', state = { q: '', page: 0, sortCol: null, sortDir: 1 };
-  let dataCache = null; // { name, data } — rows of the open table (remote mode fetches once)
+  let dataCache = null;
   const PAGE = 50;
 
   function schema() { return S.ws.schema(); }
@@ -132,7 +131,6 @@
     }
   }
 
-  /* ---------- actions ---------- */
   function queryInEditor(t) {
     location.hash = '#/editor';
     setTimeout(() => S.pages.editor.newTab('query_' + t.name.toLowerCase() + '.sql', `SELECT TOP 100 *\nFROM ${/^\w+$/.test(t.name) ? t.name : '[' + t.name + ']'};\n`, true), 60);
@@ -182,7 +180,6 @@
         const name = nameInput.value.trim();
         if (!name) { toast('ใส่ชื่อตาราง', 'err'); return false; }
         if (S.ws.isRemote()) {
-          // real SQL Server: send a CREATE + INSERT script (max 1000 rows per VALUES list)
           const q = (v, i) => (v === '' ? 'NULL' : /^(INT|DECIMAL)/.test(types[i]) ? v : "N'" + String(v).replace(/'/g, "''") + "'");
           const typeSql = (t) => (t === 'NVARCHAR(255)' ? 'NVARCHAR(4000)' : t);
           let script = `CREATE TABLE ${sqlName(name)} (${header.map((c, i) => `[${c.replace(/]/g, ']]')}] ${typeSql(types[i])}`).join(', ')});\n`;
@@ -211,7 +208,7 @@
           st.free();
           db.run('COMMIT');
         } catch (e) {
-          try { db.run('ROLLBACK'); } catch (x) { /* ignore */ }
+          try { db.run('ROLLBACK'); } catch (x) {  }
           toast(e.message, 'err');
           return false;
         }

@@ -1,12 +1,9 @@
-/* SBAC Compiler — exercises. Checked by comparing the result of your query with the solution's,
- * both run on a fresh copy of the dataset. `check` = query run after the code (for INSERT/UPDATE/CREATE tasks). */
 (function (S) {
   'use strict';
 
   S.exerciseTopics = ['SELECT', 'WHERE', 'ORDER BY', 'ฟังก์ชันรวม', 'GROUP BY', 'JOIN', 'Subquery', 'จัดการข้อมูล', 'สร้างตาราง', 'วันที่'];
 
   S.exercises = [
-    /* ---------------- ง่าย ---------------- */
     {
       id: 'e01', level: 'easy', topic: 'SELECT', dataset: 'shop', title: 'ชื่อ-นามสกุลลูกค้า',
       prompt: 'แสดงคอลัมน์ <code>first_name</code> และ <code>last_name</code> ของลูกค้าทุกคนจากตาราง <code>Customers</code>',
@@ -56,7 +53,6 @@
       solution: 'SELECT MAX(salary) AS max_salary, MIN(salary) AS min_salary, AVG(salary * 1.0) AS avg_salary\nFROM Employees;',
     },
 
-    /* ---------------- ปานกลาง ---------------- */
     {
       id: 'm01', level: 'medium', topic: 'JOIN', dataset: 'shop', title: 'ใครสั่งอะไร',
       prompt: 'แสดง <code>first_name</code> ของลูกค้า คู่กับ <code>item</code> และ <code>amount</code> ของคำสั่งซื้อทั้งหมด',
@@ -119,7 +115,6 @@
       solution: 'SELECT b.title, m.member_name\nFROM Loans l\nJOIN Books b ON b.book_id = l.book_id\nJOIN Members m ON m.member_id = l.member_id\nWHERE l.return_date IS NULL;',
     },
 
-    /* ---------------- ยาก ---------------- */
     {
       id: 'h01', level: 'hard', topic: 'JOIN', dataset: 'hr', title: 'พนักงานและหัวหน้า (Self Join)',
       prompt: 'แสดงชื่อพนักงาน <code>employee</code> และชื่อหัวหน้า <code>manager</code> (ใช้ <code>first_name</code>) เฉพาะพนักงานที่ <b>มีหัวหน้า</b>',

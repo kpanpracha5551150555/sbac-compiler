@@ -1,8 +1,4 @@
--- SBAC Compiler — Phase 3: accounts + cloud storage (Supabase)
--- Run once in Supabase → SQL Editor → New query → paste → Run.
--- Safe to run again (idempotent).
 
--- ---------- projects: each user's saved work ----------
 create table if not exists public.projects (
   id          uuid primary key default gen_random_uuid(),
   user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -15,14 +11,12 @@ create table if not exists public.projects (
 );
 create index if not exists projects_user_updated on public.projects (user_id, updated_at desc);
 
--- ---------- progress: lessons / exercises (one row per user) ----------
 create table if not exists public.progress (
   user_id     uuid primary key default auth.uid() references auth.users (id) on delete cascade,
   data        jsonb not null default '{}'::jsonb check (pg_column_size(data) < 1000000),
   updated_at  timestamptz not null default now()
 );
 
--- ---------- keep updated_at fresh ----------
 create or replace function public.sbac_touch() returns trigger
 language plpgsql as $$
 begin
@@ -37,13 +31,10 @@ drop trigger if exists progress_touch on public.progress;
 create trigger progress_touch before update on public.progress
   for each row execute function public.sbac_touch();
 
--- ---------- table privileges for logged-in users (rows are still limited by RLS below) ----------
--- newer Supabase projects do not grant new tables to the API roles automatically
 revoke all on public.projects, public.progress from anon;
 grant select, insert, update, delete on public.projects to authenticated;
 grant select, insert, update on public.progress to authenticated;
 
--- ---------- Row Level Security: everyone sees only their own rows ----------
 alter table public.projects enable row level security;
 alter table public.progress enable row level security;
 
@@ -63,7 +54,6 @@ create policy "progress: select own" on public.progress for select to authentica
 create policy "progress: insert own" on public.progress for insert to authenticated with check (user_id = auth.uid());
 create policy "progress: update own" on public.progress for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- limit: at most 200 projects per user
 create or replace function public.sbac_project_quota() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin

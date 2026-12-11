@@ -1,4 +1,3 @@
-/* SBAC Compiler — SQL engine (sql.js / SQLite WASM) */
 (function (S) {
   'use strict';
   const D = S.dialects;
@@ -13,7 +12,6 @@
     return initP;
   }
 
-  /* ---------- extra functions (T-SQL / MySQL helpers) ---------- */
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   function parseDate(v) {
@@ -82,14 +80,12 @@
     registerFunctions(db);
     return db;
   }
-  /** export() closes/reopens the db and drops custom functions → register again */
   function exportDb(db) {
     const bytes = db.export();
     registerFunctions(db);
     return bytes;
   }
 
-  /* ---------- schema helpers ---------- */
   const qi = (name) => '"' + String(name).replace(/"/g, '""') + '"';
   function all(db, sql, params) {
     const st = db.prepare(sql);
@@ -107,11 +103,11 @@
         name: c.name, type: c.type || '', notnull: !!c.notnull, pk: c.pk > 0, dflt: c.dflt_value,
       }));
       let fks = [];
-      try { fks = all(db, `PRAGMA foreign_key_list(${qi(o.name)})`).map((f) => ({ from: f.from, table: f.table, to: f.to })); } catch (e) { /* view */ }
+      try { fks = all(db, `PRAGMA foreign_key_list(${qi(o.name)})`).map((f) => ({ from: f.from, table: f.table, to: f.to })); } catch (e) {  }
       let rowCount = null;
       try { rowCount = all(db, `SELECT COUNT(*) AS n FROM ${qi(o.name)}`)[0].n; } catch (e) { rowCount = null; }
       let indexes = [];
-      try { indexes = all(db, `PRAGMA index_list(${qi(o.name)})`).filter((i) => !/^sqlite_autoindex/.test(i.name)).map((i) => i.name); } catch (e) { /* ignore */ }
+      try { indexes = all(db, `PRAGMA index_list(${qi(o.name)})`).filter((i) => !/^sqlite_autoindex/.test(i.name)).map((i) => i.name); } catch (e) {  }
       return { name: o.name, type: o.type, sql: o.sql, columns, fks, rowCount, indexes };
     });
   }
@@ -120,12 +116,12 @@
     try {
       all(db, "SELECT p.name AS name, p.type AS type FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type IN ('table','view') AND m.name NOT LIKE 'sqlite_%'")
         .forEach((r) => { if (/CHAR|TEXT|CLOB/i.test(r.type || '')) set.add(String(r.name).toLowerCase()); });
-    } catch (e) { /* ignore */ }
+    } catch (e) {  }
     return set;
   }
   function hintTables(db) {
     const t = {};
-    try { schema(db).forEach((s) => { t[s.name] = s.columns.map((c) => c.name); }); } catch (e) { /* ignore */ }
+    try { schema(db).forEach((s) => { t[s.name] = s.columns.map((c) => c.name); }); } catch (e) {  }
     return t;
   }
   function tableData(db, name, opts) {
@@ -141,7 +137,6 @@
     } finally { st.free(); }
   }
 
-  /* ---------- error hints (Thai) ---------- */
   function hintFor(msg) {
     let m;
     if ((m = /no such table: (\S+)/i.exec(msg))) return `ไม่พบตาราง ${m[1]} — ตรวจสอบชื่อ หรือรันไฟล์ที่สร้างตาราง (เช่น init.sql) ก่อน`;
@@ -160,7 +155,6 @@
     return null;
   }
 
-  /* ---------- execute a script ---------- */
   function coerce(v, type) {
     if (v == null || !type) return v;
     const t = type.toUpperCase();
@@ -242,10 +236,6 @@
     }
   }
 
-  /**
-   * Run a whole script. Returns { items, ok, ms, statements }.
-   * items: {kind:'table', columns, rows, truncated} | {kind:'msg', text, tone} | {kind:'error', message, hint, line, sql}
-   */
   function execute(db, code, dialect, opts) {
     opts = opts || {};
     const t0 = performance.now();
@@ -279,7 +269,6 @@
     return { items, ok, ms: performance.now() - t0, statements };
   }
 
-  /* ---------- datasets / isolated runs (lessons & exercises) ---------- */
   const dsCache = {};
   function datasetDb(id) {
     if (!dsCache[id]) {
@@ -302,7 +291,6 @@
       return r;
     } finally { db.close(); }
   }
-  /** Like runIsolated, but the database is built from arbitrary setup SQL (teacher-written problems). */
   const setupCache = new Map();
   function runWithSetup(setupSql, code, dialect, checkSql) {
     let bytes = setupCache.get(setupSql);
@@ -324,7 +312,6 @@
   }
   const lastTable = (r) => (r ? [...r.items].reverse().find((i) => i.kind === 'table') || null : null);
 
-  /* ---------- compare result sets (exercise checker) ---------- */
   function norm(v) {
     if (v == null) return '∅';
     if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(Math.round(v * 100) / 100);

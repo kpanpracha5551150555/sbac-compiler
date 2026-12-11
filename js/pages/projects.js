@@ -1,4 +1,3 @@
-/* SBAC Compiler — "งานของฉัน": cloud projects (when logged in) + projects saved in this browser */
 (function (S) {
   'use strict';
   const U = S.util;
@@ -18,8 +17,7 @@
 
   async function confirmReplace() {
     if (ws.data.cloudId && cloud.loggedIn) {
-      // current work autosaves — flush it before switching
-      try { await ws.saveToCloud(); } catch (e) { /* ignore */ }
+      try { await ws.saveToCloud(); } catch (e) {  }
       return true;
     }
     const hasWork = ws.files().some((f) => f.content.trim()) && !ws.data.projectId;
@@ -72,7 +70,6 @@
           h('button', { class: 'btn btn-primary', onclick: () => S.account.authDialog('login') }, 'เข้าสู่ระบบ'))));
     }
 
-    // current workspace
     const cur = ws.data;
     const curState = cloud.loggedIn ? (cur.cloudId ? 'อยู่บนคลาวด์ · บันทึกอัตโนมัติ' : 'ยังไม่ได้บันทึกบนคลาวด์') : (cur.projectId ? 'บันทึกในเครื่องแล้ว' : 'ยังไม่ได้บันทึก');
     c.append(h('h2', { class: 'section-title' }, 'กำลังเปิดอยู่'));
@@ -88,7 +85,6 @@
         } }, icon('save'), 'บันทึกขึ้นคลาวด์') : null,
         h('a', { class: 'btn btn-sm', href: '#/editor' }, 'ไปที่ Compiler'))));
 
-    // cloud projects
     if (cloud.loggedIn) {
       c.append(h('h2', { class: 'section-title' }, '☁ บนคลาวด์', cloudRows ? h('span', { class: 'muted small' }, `${cloudRows.length} โปรเจกต์`) : null));
       if (loading && !cloudRows) c.append(h('div', { class: 'muted' }, 'กำลังโหลด…'));
@@ -122,7 +118,6 @@
       }
     }
 
-    // local projects
     const local = store.projects();
     if (local.length || !cloud.loggedIn) {
       c.append(h('h2', { class: 'section-title' }, '💻 ในเบราว์เซอร์เครื่องนี้', h('span', { class: 'muted small' }, `${local.length} โปรเจกต์`)));

@@ -1,9 +1,3 @@
-/* SBAC Compiler — dialect layer
- * Runs on SQLite (sql.js) but lets people write SQL Server (T-SQL) or MySQL.
- *  - split(code, dialect): statements with line numbers (handles GO, `;`, and T-SQL
- *    statements that have no semicolons)
- *  - translate(text, dialect, ctx): rewrites one statement into SQLite SQL
- */
 (function (S) {
   'use strict';
 
@@ -18,9 +12,6 @@
     constructor(message, hint) { super(message); this.hint = hint; }
   }
 
-  /* =========================================================
-     1) Split a script into statements
-     ========================================================= */
   const STARTERS = new Set(['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'DROP', 'ALTER', 'TRUNCATE', 'PRINT',
     'DECLARE', 'USE', 'EXEC', 'EXECUTE', 'WITH', 'SET', 'BEGIN', 'COMMIT', 'ROLLBACK', 'IF', 'MERGE']);
   const NO_SPLIT_AFTER = new Set(['UNION', 'ALL', 'EXCEPT', 'INTERSECT', 'AS', '(', ',', 'THEN', 'ELSE', '=', 'IN',
@@ -110,11 +101,6 @@
     return out;
   }
 
-  /* =========================================================
-     2) Masking: hide string literals, quoted identifiers and comments
-        so regex rewrites never touch them.
-        strings  → \x01N\x01      identifiers → \x02N\x02
-     ========================================================= */
   function mask(text, dialect) {
     const mysql = dialect === 'mysql';
     const strs = [], ids = [];
@@ -171,7 +157,6 @@
     return x ? m.ids[+x[1]].name : p;
   }
 
-  /* ---------- paren helpers on masked code ---------- */
   function findClose(code, open) {
     let depth = 0;
     for (let j = open; j < code.length; j++) {
@@ -199,7 +184,6 @@
     parts.push(s.slice(last));
     return parts;
   }
-  /** Rewrite every call NAME(args) — innermost/last first. fn(name, args[]) → string|null */
   function rewriteCall(code, names, fn) {
     const re = new RegExp('(^|[^\\w.@#\\x02])(' + names + ')\\s*\\(', 'ig');
     const hits = [];
@@ -221,9 +205,6 @@
     return code;
   }
 
-  /* =========================================================
-     3) Shared rewrites
-     ========================================================= */
   const PART = {
     year: 'year', yy: 'year', yyyy: 'year', quarter: 'quarter', qq: 'quarter', q: 'quarter',
     month: 'month', mm: 'month', m: 'month', dayofyear: 'dayofyear', dy: 'dayofyear', y: 'dayofyear',
@@ -364,7 +345,6 @@
       });
     }
 
-    // YEAR/MONTH/DAY — T-SQL and MySQL
     if (tsql || mysql) {
       code = rewriteCall(code, 'YEAR', (n, a) => yr(m, a[0]));
       code = rewriteCall(code, 'MONTH', (n, a) => mo(m, a[0]));
@@ -381,7 +361,6 @@
     return code;
   }
 
-  /* `+` → `||` when one side is clearly text (T-SQL string concatenation) */
   const STRING_FN = new Set(['UPPER', 'LOWER', 'LTRIM', 'RTRIM', 'TRIM', 'SUBSTRING', 'SUBSTR', 'LEFT', 'RIGHT', 'REPLACE',
     'CONCAT', 'CONCAT_WS', 'FORMAT', 'STR', 'REPLICATE', 'REVERSE', 'SPACE', 'STUFF', 'CHAR', 'NCHAR', 'QUOTENAME',
     'DATENAME', 'STRING_AGG', 'GROUP_CONCAT', 'TRANSLATE']);
@@ -444,7 +423,6 @@
     return out;
   }
 
-  /* SELECT TOP n → LIMIT n (scoped to the enclosing parentheses) */
   function rewriteTop(code) {
     const re = /\bSELECT(\s+(?:DISTINCT|ALL))?\s+TOP\s*(?:\(\s*([^()]+?)\s*\)|(\d+))(\s+PERCENT)?(\s+WITH\s+TIES)?/ig;
     const hits = [];
@@ -465,7 +443,6 @@
     return code;
   }
 
-  /* CREATE TABLE: IDENTITY / AUTO_INCREMENT, case-insensitive text, inline FK, MySQL table options */
   function rewriteCreateTable(code, m, dialect) {
     const head = /^(\s*CREATE\s+(?:TEMP(?:ORARY)?\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?[^\s(]+\s*)\(/i.exec(code);
     if (!head) return code;
@@ -483,7 +460,7 @@
     defs.forEach((d) => {
       let x = d.replace(/\b(NON)?CLUSTERED\b/ig, '');
       if (CONSTRAINT_RE.test(x)) {
-        if (/^\s*(KEY|INDEX|FULLTEXT|SPATIAL)\b/i.test(x)) return; // MySQL inline index → drop
+        if (/^\s*(KEY|INDEX|FULLTEXT|SPATIAL)\b/i.test(x)) return;
         x = x.replace(/^\s*UNIQUE\s+(?:KEY|INDEX)\s+(?:\x02\d+\x02|\w+)?\s*\(/i, 'UNIQUE (');
         out.push(x);
         return;
@@ -514,9 +491,6 @@
     return code.slice(0, open + 1) + out.join(',') + ')' + tail;
   }
 
-  /* =========================================================
-     4) translate one statement
-     ========================================================= */
   const INFO_TABLES = "(SELECT 'sbac' AS TABLE_CATALOG, 'dbo' AS TABLE_SCHEMA, name AS TABLE_NAME, CASE type WHEN 'view' THEN 'VIEW' ELSE 'BASE TABLE' END AS TABLE_TYPE FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%')";
   const INFO_COLUMNS = "(SELECT 'sbac' AS TABLE_CATALOG, 'dbo' AS TABLE_SCHEMA, m.name AS TABLE_NAME, p.name AS COLUMN_NAME, p.cid + 1 AS ORDINAL_POSITION, p.dflt_value AS COLUMN_DEFAULT, CASE p.\"notnull\" WHEN 1 THEN 'NO' ELSE 'YES' END AS IS_NULLABLE, p.type AS DATA_TYPE FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table' AND m.name NOT LIKE 'sqlite_%')";
   const LIST_TABLES = "SELECT name AS TABLE_NAME, CASE type WHEN 'view' THEN 'VIEW' ELSE 'TABLE' END AS TABLE_TYPE FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name";
@@ -548,7 +522,6 @@
     const fw = ((/^[A-Za-z_]+/.exec(code) || [''])[0]).toUpperCase();
     const U = (re) => re.test(code);
 
-    /* ----- statements handled without SQLite ----- */
     if (fw === 'USE') {
       const db = identName(m, code.slice(3).trim());
       return { kind: 'noop', message: `Changed database context to '${db}'. (จำลอง — ทุกไฟล์ใช้ฐานข้อมูลเดียวกันของ workspace)` };
@@ -575,7 +548,6 @@
     const sa = /^SELECT\s+@(\w+)\s*(?::=|=)\s*([\s\S]+)$/i.exec(code);
     if (sa && !/,\s*@\w+\s*=/.test(sa[2])) return { kind: 'selectAssign', name: sa[1], sql: 'SELECT ' + unmask(sa[2], m) };
 
-    // T-SQL: IF OBJECT_ID('x') IS NOT NULL DROP TABLE x  → DROP TABLE IF EXISTS x
     if (fw === 'IF') {
       const ifd = /^IF\s+(?:OBJECT_ID\s*\([^)]*\)\s+IS\s+NOT\s+NULL|EXISTS\s*\([\s\S]*\))\s+DROP\s+(TABLE|VIEW)\s+([^\s;]+)\s*$/i.exec(code);
       if (ifd) code = `DROP ${ifd[1]} IF EXISTS ${ifd[2]}`;
@@ -602,7 +574,6 @@
       throw UNSUPPORTED('EXEC ' + (ex ? ex[1] : ''));
     }
 
-    // MySQL helpers
     if (!tsql) {
       if (U(/^SHOW\s+(FULL\s+)?TABLES\b/i)) return { kind: 'sql', sqls: ["SELECT name AS Tables_in_sbac FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"] };
       if (U(/^SHOW\s+DATABASES\b/i)) return { kind: 'sql', sqls: ["SELECT 'sbac' AS `Database`"] };
@@ -616,7 +587,6 @@
     }
     if (U(/^ALTER\s+TABLE\s+\S+\s+ALTER\s+COLUMN\b/i)) throw UNSUPPORTED('ALTER COLUMN');
 
-    /* ----- general rewrites on masked code ----- */
     code = code
       .replace(/(^|[^\w])#(#?\w+)/g, (all, pre, name) => { m.ids.push({ name: '#' + name, sql: `"#${name}"` }); return pre + '\x02' + (m.ids.length - 1) + '\x02'; })
       .replace(/\bdbo\s*\.\s*/ig, '')
@@ -627,10 +597,8 @@
       .replace(/^INSERT\s+IGNORE\s+INTO\b/i, 'INSERT OR IGNORE INTO')
       .replace(/^INSERT\s+(?!INTO\b|OR\b)/i, 'INSERT INTO ')
       .replace(/^DELETE\s+(?!FROM\b|TOP\b)/i, 'DELETE FROM ');
-    // remove `[dbo].` placeholders
     code = code.replace(/\x02(\d+)\x02\s*\.\s*(?=\x02|\w)/g, (all, k) => (m.ids[+k].name.toLowerCase() === 'dbo' ? '' : all));
 
-    // variables
     code = substituteVars(code.replace(/@@(\w+)/g, '\x03$1'), m, ctx, dialect).replace(/\x03(\w+)/g, '@@$1');
 
     if (tsql) code = plusConcat(code, m, ctx.textCols);
@@ -646,13 +614,11 @@
       if (into && !/\bINSERT\b/i.test(into[1])) code = `CREATE TABLE ${into[2]} AS ${into[1]} ${into[3]}`;
     }
 
-    // T-SQL #temp tables live only for this run
     code = code.replace(/^CREATE\s+TABLE\s+(?=\x02(\d+)\x02)/i, (all, k) => (m.ids[+k].name.startsWith('#') ? 'CREATE TEMP TABLE ' : all));
     if (/^CREATE\s+(TEMP(ORARY)?\s+)?TABLE\b/i.test(code) && !/^CREATE[\s\S]*?\bAS\s+SELECT\b/i.test(code)) {
       code = rewriteCreateTable(code, m, dialect);
     }
 
-    // T-SQL allows several columns in one ALTER TABLE … ADD
     const alt = /^(ALTER\s+TABLE\s+\S+\s+)ADD\s+(?!CONSTRAINT|PRIMARY|FOREIGN|UNIQUE|CHECK)([\s\S]+)$/i.exec(code);
     if (alt) {
       const cols = splitTop(alt[2], ',').map((c) => c.trim()).filter(Boolean);

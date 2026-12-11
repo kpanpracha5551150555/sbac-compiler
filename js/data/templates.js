@@ -1,4 +1,3 @@
-/* SBAC Compiler — starter templates & code snippets */
 (function (S) {
   'use strict';
   const ds = S.datasets;

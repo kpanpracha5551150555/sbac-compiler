@@ -1,13 +1,3 @@
-/* SBAC Compiler — Phase 2 API server: runs code on a real Microsoft SQL Server.
- *
- * Sandbox per browser session:
- *   - each session gets its own database  sbac_<session>  (size-capped)
- *   - user code runs as a loginless database user (EXECUTE AS USER … WITH NO REVERT),
- *     so it is confined to that database: no server-level permissions, no other databases
- *   - query timeout, row cap, request size cap, per-IP rate limit, idle databases are dropped
- *
- * Also serves the static site, so `node server.js` → http://localhost:3000 works on its own.
- */
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -31,7 +21,6 @@ const CFG = {
 };
 const RUNNER = 'sbac_runner';
 
-/* ---------------- connections ---------------- */
 function connStr(db) {
   return `Driver={${CFG.driver}};Server=${CFG.server};Database=${db || 'master'};Trusted_Connection=yes;TrustServerCertificate=yes;Encrypt=no;APP=SBAC Compiler`;
 }
@@ -47,20 +36,18 @@ async function detectDriver() {
   for (const d of ['ODBC Driver 18 for SQL Server', 'ODBC Driver 17 for SQL Server', 'SQL Server']) {
     CFG.driver = d;
     try { const c = await open('master'); await close(c); return; } catch (e) {
-      // only "driver not installed" moves on to the next driver; any other error means the driver works (e.g. server down)
       if (!(e.sqlstate === 'IM002' || /data source name not found|specified driver could not be loaded/i.test(String(e.message)))) return;
     }
   }
 }
 
-/* admin connection (Windows auth of the account running this server) — serialised */
 let adminConn = null;
 let adminQueue = Promise.resolve();
 function admin(fn) {
   const run = adminQueue.then(async () => {
     if (!adminConn) adminConn = await open('master');
     try { return await fn(adminConn); } catch (e) {
-      if (/communication link|connection/i.test(String(e.message))) { try { await close(adminConn); } catch (x) { /* ignore */ } adminConn = null; }
+      if (/communication link|connection/i.test(String(e.message))) { try { await close(adminConn); } catch (x) {  } adminConn = null; }
       throw e;
     }
   });
@@ -68,8 +55,7 @@ function admin(fn) {
   return run;
 }
 
-/* ---------------- sessions ---------------- */
-const sessions = new Map(); // id → { lastUsed }
+const sessions = new Map();
 const validId = (id) => typeof id === 'string' && /^[a-z0-9]{8,32}$/.test(id);
 const dbName = (id) => 'sbac_' + id;
 
@@ -107,9 +93,7 @@ async function adoptExisting() {
   rows.forEach((r) => { const id = r.name.slice(5); if (validId(id)) sessions.set(id, { lastUsed: Date.now(), ready: false }); });
 }
 
-/* ---------------- running user code ---------------- */
 function splitBatches(code) {
-  // Split on lines that contain only GO [n] (outside block comments / strings, good enough for scripts)
   const lines = code.split(/\r?\n/);
   const batches = [];
   let buf = [], start = 1, inBlock = false, inStr = false;
@@ -140,7 +124,6 @@ function fmtCell(v, m) {
   if (v === null || v === undefined) return null;
   const t = String((m && m.sqlType) || '').toLowerCase();
   if (v instanceof Date) {
-    // msnodesqlv8 returns UTC-based Date for date/time types
     const d = `${v.getUTCFullYear()}-${pad(v.getUTCMonth() + 1)}-${pad(v.getUTCDate())}`;
     if (t === 'date') return d;
     const tm = `${pad(v.getUTCHours())}:${pad(v.getUTCMinutes())}:${pad(v.getUTCSeconds())}`;
@@ -167,7 +150,7 @@ function runBatch(conn, batch, items) {
     const watchdog = setTimeout(() => {
       timedOut = true;
       if (!error) error = Object.assign(new Error(`Query timeout expired — คำสั่งทำงานเกิน ${CFG.timeoutSec} วินาที จึงถูกยกเลิก`), { code: 'TIMEOUT' });
-      try { q && q.cancelQuery(() => {}); } catch (e) { /* ignore */ }
+      try { q && q.cancelQuery(() => {}); } catch (e) {  }
       finish();
     }, (CFG.timeoutSec + 2) * 1000);
     const finish = () => {
@@ -184,7 +167,7 @@ function runBatch(conn, batch, items) {
       q = conn.query({ query_str: batch.sql, query_timeout: CFG.timeoutSec, query_polling: true, numeric_string: true });
     } catch (e) { error = e; return finish(); }
     q.on('meta', (m) => {
-      pendingCount = null; // the count reported just before a result set belongs to that SELECT
+      pendingCount = null;
       meta = m;
       cur = { kind: 'table', columns: m.map((c) => c.name || ''), numeric: m.map((c) => NUMERIC.test(c.sqlType || '')), rows: [], truncated: false };
       items.push(cur);
@@ -201,7 +184,6 @@ function runBatch(conn, batch, items) {
       else row[i] = more ? data : fmtCell(data, meta && meta[i]);
       row._partial = more ? i : undefined;
     });
-    // the driver also reports 0 after DDL / SET / DECLARE, so zero counts are only shown when nothing else was printed
     q.on('rowcount', (n) => { flushCount(); if (n > 0) pendingCount = n; else if (n === 0) zeroCounts++; });
     q.on('info', (e) => { flushCount(); items.push({ kind: 'msg', text: cleanMsg(e.message), tone: 'print' }); });
     q.on('error', (e) => { flushCount(); if (!error) error = e; });
@@ -219,7 +201,6 @@ async function runCode(id, code) {
   const conn = await open(db);
   let cookie = null;
   try {
-    // impersonate the sandbox user; the cookie (kept here, never sent to user code) is the only way back
     const r = await query(conn, `SET NOCOUNT ON; DECLARE @c varbinary(8000); EXECUTE AS USER = N'${RUNNER}' WITH COOKIE INTO @c; SELECT @c AS c; SET NOCOUNT OFF;`);
     cookie = r[0].c;
     for (const b of batches) {
@@ -248,7 +229,6 @@ async function runCode(id, code) {
   return { ok, items, ms: Date.now() - t0, statements };
 }
 
-/* ---------------- schema / data ---------------- */
 async function schema(id) {
   const db = await ensureDb(id);
   return admin(async (c) => {
@@ -308,7 +288,6 @@ async function tableData(id, name, limit) {
   } finally { await close(conn); }
 }
 
-/* ---------------- HTTP ---------------- */
 function userError(msg) { const e = new Error(msg); e.user = true; return e; }
 function log(...a) { console.log(new Date().toISOString().slice(11, 19), ...a); }
 
@@ -322,7 +301,7 @@ function rateLimited(ip) {
 function allowedOrigin(origin) {
   if (!origin) return null;
   if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(origin)) return origin;
-  if (origin === 'null') return 'null'; // index.html opened from disk
+  if (origin === 'null') return 'null';
   return CFG.origins.includes(origin) || CFG.origins.includes('*') ? origin : null;
 }
 function send(res, status, body, origin) {

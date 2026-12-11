@@ -1,4 +1,3 @@
-/* SBAC Compiler — shared UI helpers */
 window.SBAC = window.SBAC || {};
 (function (S) {
   'use strict';
@@ -6,7 +5,6 @@ window.SBAC = window.SBAC || {};
   const $ = (sel, root) => (root || document).querySelector(sel);
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
 
-  /** Tiny hyperscript: h('div', {class:'x', onclick: fn}, child, 'text') */
   function h(tag, attrs, ...children) {
     const el = document.createElement(tag);
     if (attrs) {
@@ -45,7 +43,6 @@ window.SBAC = window.SBAC || {};
     return function (...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), ms); };
   }
 
-  /* ---------- Icons (inline SVG, stroke = currentColor) ---------- */
   const ICONS = {
     play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/>',
     db: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v13c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8v-13"/><path d="M4.5 12c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8"/>',
@@ -93,7 +90,6 @@ window.SBAC = window.SBAC || {};
     return span.firstChild;
   }
 
-  /* ---------- Toast ---------- */
   function toast(msg, type) {
     const box = $('#toasts');
     const t = h('div', { class: 'toast ' + (type || '') }, msg);
@@ -102,7 +98,6 @@ window.SBAC = window.SBAC || {};
     setTimeout(() => t.remove(), 3000);
   }
 
-  /* ---------- Modal ---------- */
   function modal({ title, body, actions, wide, onClose }) {
     const overlay = h('div', { class: 'overlay' });
     const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); onClose && onClose(); };
@@ -158,7 +153,6 @@ window.SBAC = window.SBAC || {};
     });
   }
 
-  /* ---------- Popup menu ---------- */
   function popupMenu(anchor, items) {
     closeMenus();
     const menu = h('div', { class: 'menu', role: 'menu' });
@@ -183,7 +177,6 @@ window.SBAC = window.SBAC || {};
     $$('.menu').forEach((m) => { document.removeEventListener('mousedown', m._outside); m.remove(); });
   }
 
-  /* ---------- Values & result tables ---------- */
   function fmtValue(v) {
     if (v === null || v === undefined) return { text: 'NULL', cls: 'null' };
     if (v instanceof Uint8Array) {
@@ -199,7 +192,6 @@ window.SBAC = window.SBAC || {};
     return { text: String(v), cls: '' };
   }
 
-  /** Render a grid of rows. opts: {rowNumbers, big, sortable, maxRows} */
   function dataGrid(columns, rows, opts) {
     opts = opts || {};
     const table = h('table', { class: 'grid' + (opts.big ? ' big' : '') + (opts.sortable ? ' sortable' : '') });
@@ -239,7 +231,6 @@ window.SBAC = window.SBAC || {};
     return h('div', { class: 'grid-wrap' }, table);
   }
 
-  /** Render the items of an engine result (tables, messages, errors). */
   function renderItems(items, opts) {
     opts = opts || {};
     const frag = h('div');
@@ -274,7 +265,6 @@ window.SBAC = window.SBAC || {};
     return box;
   }
 
-  /* ---------- CSV / files / clipboard ---------- */
   function toCSV(columns, rows) {
     const q = (v) => {
       if (v === null || v === undefined) return '';
@@ -327,7 +317,6 @@ window.SBAC = window.SBAC || {};
     return Promise.resolve();
   }
 
-  /* ---------- base64 helpers ---------- */
   function bytesToB64(bytes) {
     let s = '';
     for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
@@ -361,7 +350,6 @@ window.SBAC = window.SBAC || {};
     return JSON.parse(new TextDecoder().decode(bytes));
   }
 
-  /* ---------- CodeMirror factory ---------- */
   function codeEditor(host, opts) {
     opts = opts || {};
     const st = S.store ? S.store.settings() : {};

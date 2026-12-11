@@ -1,4 +1,3 @@
-/* SBAC Compiler — current workspace (files + shared database) */
 (function (S) {
   'use strict';
   const { store, engine } = S;
@@ -36,7 +35,6 @@
       }
     },
 
-    /* ---------- files ---------- */
     files() { return this.data.files; },
     file(id) { return this.data.files.find((f) => f.id === id); },
     activeFile() { return this.file(this.data.activeFileId) || this.data.files[0]; },
@@ -75,13 +73,10 @@
     },
     setDialect(d) { this.data.dialect = d; this.save(); this.cloudSoon(); this.emit('dialect'); },
 
-    /* ---------- persistence ---------- */
     save() { store.saveWorkspace(this.data); },
     saveSoon: U.debounce(function () { ws.save(); }, 400),
 
-    /* ---------- cloud (Phase 3) ---------- */
     cloudFiles() { return this.data.files.map((f) => ({ name: f.name, content: f.content })); },
-    /** Autosave to the cloud when this workspace is a cloud project and the user is logged in. */
     cloudSoon: U.debounce(function () {
       if (!S.cloud || !S.cloud.loggedIn || !ws.data.cloudId) return;
       ws.saveToCloud().catch(() => {});
@@ -101,18 +96,16 @@
       } catch (e) { console.warn(e); }
     },
     isRemote() { return !!(this.data && this.data.dialect === 'mssql'); },
-    /** Tables/columns of the current database (sync: remote mode uses the cached snapshot) */
     schema() {
       if (this.isRemote()) return S.remote.cache || [];
       try { return engine.schema(this.db); } catch (e) { return []; }
     },
-    /** Rows of a table → Promise<{columns, rows, numeric?}> */
     async tableData(name, limit) {
       if (this.isRemote()) return S.remote.table(name, limit);
       return engine.tableData(this.db, name, limit ? { limit } : null);
     },
     async resetDb(silent) {
-      try { this.db.close(); } catch (e) { /* ignore */ }
+      try { this.db.close(); } catch (e) {  }
       this.db = engine.createDb();
       store.saveDb(null);
       if (this.isRemote()) {
@@ -123,7 +116,6 @@
       return true;
     },
 
-    /* ---------- running (always async: the remote server is used for 'mssql') ---------- */
     async exec(code, opts) {
       if (this.isRemote()) {
         const r = await S.remote.run(code);
@@ -132,10 +124,6 @@
       }
       return engine.execute(this.db, code, this.data.dialect, opts);
     },
-    /**
-     * Run one file (the ACTIVE tab by default). opts: {code, lineOffset, label}
-     * In "fresh" mode the database is rebuilt and init.sql runs first.
-     */
     async runFile(file, opts) {
       opts = opts || {};
       const settings = store.settings();
@@ -148,7 +136,6 @@
           out.sections.push({ title: `${init.name} (รันให้ก่อนอัตโนมัติ — โหมดเริ่มใหม่ทุกครั้ง)`, result: r0, collapsed: r0.ok });
         }
       }
-      // Running the whole init.sql again = start from a clean database (avoids "table already exists")
       const autoReset = settings.runMode !== 'fresh' && isInit(file) && opts.code == null;
       if (autoReset) await this.resetDb(true);
       const r = await this.exec(opts.code != null ? opts.code : file.content, { lineOffset: opts.lineOffset || 0 });
@@ -160,7 +147,6 @@
       this.afterRun(out, opts.code != null ? opts.code : file.content);
       return out;
     },
-    /** Run every tab from left to right (init.sql first if it exists). */
     async runAll() {
       const settings = store.settings();
       if (settings.runMode === 'fresh') await this.resetDb(true);
@@ -184,7 +170,6 @@
       this.emit('history');
     },
 
-    /* ---------- load / templates / projects ---------- */
     async load(data, opts) {
       opts = opts || {};
       this.data = data;
@@ -207,7 +192,6 @@
     },
     applyTemplate(tpl, opts) {
       const data = fromTemplate(tpl);
-      // keep "real SQL Server" mode when the template is plain SQL / T-SQL
       const cur = this.data && this.data.dialect;
       if (cur === 'mssql' && (!tpl.dialect || tpl.dialect === 'tsql')) data.dialect = 'mssql';
       else if (!tpl.dialect && cur) data.dialect = cur;

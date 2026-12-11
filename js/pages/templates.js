@@ -1,4 +1,3 @@
-/* SBAC Compiler — Templates page */
 (function (S) {
   'use strict';
   const U = S.util;

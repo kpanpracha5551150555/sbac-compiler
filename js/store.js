@@ -1,4 +1,3 @@
-/* SBAC Compiler — persistence (localStorage) */
 (function (S) {
   'use strict';
   const P = 'sbac:';
@@ -12,10 +11,10 @@
   function set(key, val) {
     let ok = true;
     try { localStorage.setItem(P + key, JSON.stringify(val)); } catch (e) { ok = false; }
-    if (store.onSet) { try { store.onSet(key, val); } catch (e) { /* ignore */ } }
+    if (store.onSet) { try { store.onSet(key, val); } catch (e) {  } }
     return ok;
   }
-  function remove(key) { try { localStorage.removeItem(P + key); } catch (e) { /* ignore */ } }
+  function remove(key) { try { localStorage.removeItem(P + key); } catch (e) {  } }
 
   const DEFAULT_SETTINGS = { fontSize: 15, wrap: false, autocomplete: true, runMode: 'persist' };
 
@@ -25,11 +24,9 @@
     settings() { return Object.assign({}, DEFAULT_SETTINGS, get('settings', {})); },
     setSettings(patch) { const s = Object.assign(store.settings(), patch); set('settings', s); return s; },
 
-    /* Current workspace: { name, dialect, files:[{id,name,content}], activeFileId, projectId } */
     loadWorkspace() { return get('workspace', null); },
     saveWorkspace(ws) { return set('workspace', ws); },
 
-    /* Database snapshot of the current workspace (binary → base64) */
     saveDb(bytes) {
       if (!bytes) { remove('db'); return true; }
       if (bytes.length > 3.5 * 1024 * 1024) return false;
@@ -41,7 +38,6 @@
       try { return S.util.b64ToBytes(b); } catch (e) { return null; }
     },
 
-    /* Saved projects */
     projects() { return get('projects', []); },
     saveProject(p) {
       const list = store.projects();
@@ -53,7 +49,6 @@
     },
     deleteProject(id) { set('projects', store.projects().filter((p) => p.id !== id)); },
 
-    /* Learning progress */
     progress() { return Object.assign({ lessons: {}, exercises: {} }, get('progress', {})); },
     markLesson(id, done) {
       const p = store.progress();
@@ -68,7 +63,6 @@
     },
     resetProgress() { remove('progress'); },
 
-    /* Run history */
     history() { return get('history', []); },
     addHistory(entry) {
       const list = store.history();

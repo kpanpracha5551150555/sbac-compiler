@@ -1,9 +1,3 @@
-/* SBAC Compiler — Phase 4: classroom pages
- *   #/classroom                         my classes (teach / study), create, join
- *   #/classroom/<cid>[?tab=]            class: teacher → work / students / scores; student → assignments
- *   #/classroom/<cid>/edit/<aid|new>    assignment editor (teacher)
- *   #/classroom/<cid>/a/<aid>           student: do the work · teacher: results (?mode=work to try it)
- */
 (function (S) {
   'use strict';
   const U = S.util;
@@ -21,7 +15,6 @@
   function page(...children) { root.innerHTML = ''; root.classList.add('page-scroll'); const c = h('div', { class: 'container' }, children); root.append(c); return c; }
   function fail(e) { page(h('a', { class: 'back-link', href: '#/classroom' }, icon('arrowLeft'), 'ห้องเรียนของฉัน'), U.errorBox({ message: e.message || String(e) })); }
 
-  /* ================= home ================= */
   async function renderHome() {
     const my = ++token;
     if (!cloud.enabled) return page(h('div', { class: 'empty' }, h('h2', null, 'ระบบบัญชียังไม่เปิดใช้งาน')));
@@ -74,7 +67,6 @@
     });
   }
 
-  /* ================= class ================= */
   async function renderClass(cid, tab) {
     const my = ++token;
     const c = page(h('a', { class: 'back-link', href: '#/classroom' }, icon('arrowLeft'), 'ห้องเรียนของฉัน'), loadingEl());
@@ -180,7 +172,6 @@
     c.append(list);
   }
 
-  /* ================= gradebook (teacher) — re-checks every submission in this browser ================= */
   const verifyCache = new Map();
   function verify(p, sub, solution) {
     const k = p.key + '|' + sub.code + '|' + (solution || '');
@@ -228,7 +219,6 @@
     }).catch((e) => { status.replaceWith(U.errorBox({ message: e.message })); });
   }
 
-  /* ================= assignment results (teacher) ================= */
   async function renderResults(cid, aid) {
     const my = ++token;
     const c = page(h('a', { class: 'back-link', href: '#/classroom/' + cid }, icon('arrowLeft'), 'กลับไปที่ห้อง'), loadingEl());
@@ -294,7 +284,6 @@
     });
   }
 
-  /* ================= assignment editor (teacher) ================= */
   async function renderEditor(cid, aid) {
     const my = ++token;
     const c = page(h('a', { class: 'back-link', href: '#/classroom/' + cid }, icon('arrowLeft'), 'กลับไปที่ห้อง'), loadingEl());
@@ -453,7 +442,6 @@
     }, 30);
   }
 
-  /* ================= work page (student, or teacher trying it) ================= */
   async function renderWork(cid, aid, startKey) {
     const my = ++token;
     root.innerHTML = '';
@@ -560,7 +548,6 @@
     select(cur);
   }
 
-  /* ================= router ================= */
   S.pages = S.pages || {};
   S.pages.classroom = {
     init(el) {

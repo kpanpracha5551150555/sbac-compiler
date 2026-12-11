@@ -1,4 +1,3 @@
-/* SBAC Compiler — account button, login / sign-up / password dialogs */
 (function (S) {
   'use strict';
   const U = S.util;
@@ -7,7 +6,6 @@
 
   function field(label, input) { return h('label', { class: 'field', style: { marginBottom: '12px' } }, label, input); }
 
-  /** mode: 'login' | 'signup' | 'forgot' */
   function authDialog(mode, prefillEmail) {
     const email = h('input', { class: 'input', type: 'email', autocomplete: 'email', placeholder: 'you@example.com', value: prefillEmail || '' });
     const pass = h('input', { class: 'input', type: 'password', autocomplete: mode === 'signup' ? 'new-password' : 'current-password', placeholder: mode === 'signup' ? 'อย่างน้อย 6 ตัวอักษร' : '' });

@@ -1,4 +1,3 @@
-/* SBAC Compiler — Tutorial page */
 (function (S) {
   'use strict';
   const U = S.util;
@@ -6,7 +5,6 @@
   const engine = S.engine, store = S.store;
   let root, currentId = null, editors = [];
 
-  /* ---------- shared helpers (also used by exercises) ---------- */
   function datasetTables(datasetId, limit) {
     const wrap = h('div');
     const db = engine.datasetDb(datasetId);
@@ -27,7 +25,6 @@
     return cm;
   }
 
-  /** Open code in the Compiler; offer to load the dataset if its tables are missing. */
   async function openInCompiler(code, datasetId) {
     const ds = S.datasets[datasetId];
     if (ds) {
@@ -62,7 +59,6 @@
     return box;
   }
 
-  /* ---------- page ---------- */
   function lessonIndex(id) { return S.lessons.findIndex((l) => l.id === id); }
 
   function render() {

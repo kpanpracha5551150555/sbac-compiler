@@ -1,4 +1,3 @@
-/* SBAC Compiler — app shell: router, theme, boot */
 (function (S) {
   'use strict';
   const U = S.util;
@@ -33,7 +32,6 @@
     S.pages[r.page].show(r);
   }
 
-  /* ---------- theme ---------- */
   function isDark() {
     const t = document.documentElement.getAttribute('data-theme');
     if (t) return t === 'dark';

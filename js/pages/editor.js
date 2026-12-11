@@ -1,4 +1,3 @@
-/* SBAC Compiler — Compiler page (OneCompiler-style IDE) */
 (function (S) {
   'use strict';
   const U = S.util;
@@ -8,13 +7,11 @@
   let root, cm, els = {}, docs = new Map(), side = null, lastSide = 'files', outTab = 'io', lastOut = null, errMark = null;
   let topCenter, topRight;
 
-  /* ---------------- build ---------------- */
   function build() {
     const st = store.settings();
     els.ide = h('div', { class: 'ide' });
     if (st.outW) els.ide.style.setProperty('--out-w', st.outW + 'px');
 
-    // side panel: tool tabs on top (Explorer, search, database, snippets, history, settings)
     const toolBtn = (id, ic, title) => h('button', { title, 'aria-label': title, dataset: { panel: id }, onclick: () => toggleSide(id, true) }, icon(ic));
     els.sideTabs = h('div', { class: 'side-tabs', role: 'tablist' },
       toolBtn('files', 'files', 'Explorer — ไฟล์และโปรเจกต์'),
@@ -25,17 +22,14 @@
       toolBtn('settings', 'settings', 'ตั้งค่า'));
     els.side = h('div', { class: 'side' });
 
-    // editor column: [sidebar toggle][file tabs]
     els.tabs = h('div', { class: 'tabs', role: 'tablist' });
     els.sideToggle = h('button', { class: 'side-toggle', title: 'แสดง/ซ่อนแผงด้านข้าง (Ctrl + B)', 'aria-label': 'แสดงหรือซ่อนแผงด้านข้าง', onclick: () => toggleSide(side ? null : lastSide) }, icon('sidebar'));
     els.host = h('div', { class: 'editor-host' });
     const editorCol = h('div', { class: 'editor-col' }, h('div', { class: 'tabs-row' }, els.sideToggle, els.tabs), els.host);
 
-    // splitter
     els.splitter = h('div', { class: 'splitter', title: 'ลากเพื่อปรับขนาด' });
     initSplitter();
 
-    // output column
     els.outBody = h('div', { class: 'out-body' });
     els.outTabIO = h('button', { class: 'out-tab active', onclick: () => setOutTab('io') }, icon('terminal'), 'I/O');
     els.outTabDB = h('button', { class: 'out-tab', onclick: () => setOutTab('db') }, icon('table'), 'ตาราง');
@@ -49,7 +43,6 @@
 
     els.ide.append(els.side, editorCol, els.splitter, out);
 
-    // status bar
     els.stState = h('span', { class: 'st ok' }, icon('checkCircle'), 'Ready');
     els.stPos = h('span', { class: 'st hide-sm' }, 'Ln 1, Col 1');
     els.stDialect = h('span', { class: 'st hide-sm' });
@@ -60,7 +53,6 @@
       els.stState, els.stDialect, els.stDb, h('span', { class: 'grow' }), els.stCloud, els.stPos,
       h('span', { class: 'st hide-sm' }, 'UTF-8'), h('span', { class: 'st hide-sm' }, 'SQL')));
 
-    // editor
     cm = U.codeEditor(els.host, { onRun: () => run() });
     cm.addKeyMap({
       'Ctrl-S': () => saveProject(), 'Cmd-S': () => saveProject(),
@@ -81,7 +73,6 @@
     ws.on(onWs);
     if (S.cloud) S.cloud.on((type) => { if (type === 'status' || type === 'auth') paintCloud(); if (type === 'auth' && side === 'files') renderSide(); });
     paintCloud();
-    // open the Explorer by default on wide screens (remembered)
     const sideOpen = st.sideOpen != null ? st.sideOpen : window.innerWidth > 1100;
     if (sideOpen) toggleSide(st.sidePanel || 'files', true);
   }
@@ -104,7 +95,6 @@
     ];
   }
 
-  /* ---------------- docs & tabs ---------------- */
   function modeFor() { return D.get(ws.data.dialect).cmMode; }
   function rebuildDocs() {
     docs = new Map();
@@ -179,7 +169,6 @@
     cm.focus();
   }
 
-  /* ---------------- run ---------------- */
   function run(mode) {
     const f = ws.activeFile();
     let opts = {};
@@ -214,7 +203,7 @@
     if (ln >= 0 && ln < cm.lineCount()) errMark = cm.addLineClass(ln, 'background', 'cm-error-line');
   }
   function clearErrMark() {
-    if (errMark) { try { cm.removeLineClass(errMark, 'background', 'cm-error-line'); } catch (e) { /* ignore */ } errMark = null; }
+    if (errMark) { try { cm.removeLineClass(errMark, 'background', 'cm-error-line'); } catch (e) {  } errMark = null; }
   }
   function setState(s) {
     els.stState.className = 'st ' + (s === 'ok' ? 'ok' : s === 'err' ? 'err' : '');
@@ -224,7 +213,6 @@
     else els.stState.append(icon('checkCircle'), s === 'ok' ? 'Done' : 'Ready');
   }
 
-  /* ---------------- output ---------------- */
   function setOutTab(t) {
     outTab = t;
     els.outTabIO.classList.toggle('active', t === 'io');
@@ -273,7 +261,6 @@
     });
   }
 
-  /* ---------------- side panels ---------------- */
   function toggleSide(id, forceOpen) {
     side = id == null ? null : (side === id && !forceOpen ? null : id);
     if (side) lastSide = side;
@@ -437,7 +424,6 @@
         h('button', { class: 'btn btn-sm btn-danger', onclick: resetDbAsk }, icon('reset'), 'Reset ฐานข้อมูล')));
   }
 
-  /* ---------------- actions ---------------- */
   function moreMenu(anchor) {
     popupMenu(anchor, [
       { label: 'รันเฉพาะส่วนที่เลือก', icon: 'play', key: 'Ctrl+Enter', onClick: () => run('selection') },
@@ -563,7 +549,6 @@
     modal({ title: 'คีย์ลัด', body: h('table', { class: 'grid', style: { width: '100%' } }, h('tbody', null, rows.map((r) => h('tr', null, h('td', null, h('kbd', null, r[0])), h('td', { style: { fontFamily: 'var(--font)' } }, r[1]))))) });
   }
 
-  /* ---------------- splitter ---------------- */
   function initSplitter() {
     let startX, startW;
     const onMove = (e) => {
@@ -587,7 +572,6 @@
     });
   }
 
-  /* ---------------- sync with workspace ---------------- */
   function refreshMeta() {
     els.dialect.value = ws.data.dialect;
     const remote = ws.isRemote();

@@ -1,4 +1,3 @@
-/* SBAC Compiler — Phase 3: accounts and cloud storage (Supabase) */
 (function (S) {
   'use strict';
   const U = S.util;
@@ -35,7 +34,7 @@
     enabled: false,
     client: null,
     user: null,
-    status: 'off', // off | idle | saving | saved | error
+    status: 'off',
     lastSaved: null,
     lastError: null,
 
@@ -49,8 +48,6 @@
       this.client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
         auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
       });
-      // supabase-js holds an auth lock while this callback runs: calling any other Supabase
-      // method inside it deadlocks (the page then hangs on boot). Defer all work to the next tick.
       this.client.auth.onAuthStateChange((event, session) => {
         setTimeout(() => {
           const before = this.user && this.user.id;
@@ -64,7 +61,6 @@
         }, 0);
       });
       try {
-        // never let the account system block the app from opening
         const timeout = new Promise((resolve) => setTimeout(() => resolve({ data: { session: null }, timedOut: true }), 5000));
         const res = await Promise.race([this.client.auth.getSession(), timeout]);
         if (res.timedOut) console.warn('Supabase getSession timed out — continuing without waiting');
@@ -74,7 +70,6 @@
           if (this.user) setTimeout(() => this.afterLogin(), 0);
         }
       } catch (e) { console.warn(e); }
-      // ?code=… (email confirm / password reset) has been handled by supabase-js — clean the address bar
       const qs = new URLSearchParams(location.search);
       if (qs.has('code') || qs.has('error_description')) {
         if (qs.has('error_description')) U.toast(thai(qs.get('error_description')), 'err');
@@ -84,7 +79,6 @@
     get loggedIn() { return !!this.user; },
     get email() { return this.user ? this.user.email : ''; },
 
-    /* ---------- auth ---------- */
     async signUp(email, password) {
       const data = check(await this.client.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() } }));
       return { needsConfirm: !data.session };
@@ -94,14 +88,12 @@
     async resetPassword(email) { check(await this.client.auth.resetPasswordForEmail(email, { redirectTo: siteUrl() })); },
     async updatePassword(password) { check(await this.client.auth.updateUser({ password })); },
 
-    /* ---------- projects ---------- */
     async listProjects() {
       return check(await this.client.from('projects').select('id, name, dialect, files, updated_at').order('updated_at', { ascending: false }));
     },
     async getProject(id) {
       return check(await this.client.from('projects').select('*').eq('id', id).single());
     },
-    /** Insert (no id) or update (id). Returns the saved row {id, updated_at}. */
     async saveProject(p) {
       const row = { name: p.name, dialect: p.dialect, files: p.files };
       this.setStatus('saving');
@@ -110,7 +102,7 @@
           ? await this.client.from('projects').update(row).eq('id', p.id).select('id, updated_at').maybeSingle()
           : await this.client.from('projects').insert(row).select('id, updated_at').single();
         const data = check(res);
-        if (!data) { // row was deleted elsewhere → create again
+        if (!data) {
           const again = check(await this.client.from('projects').insert(row).select('id, updated_at').single());
           this.setStatus('saved');
           return again;
@@ -122,7 +114,6 @@
     async renameProject(id, name) { check(await this.client.from('projects').update({ name }).eq('id', id)); },
     async deleteProject(id) { check(await this.client.from('projects').delete().eq('id', id)); },
 
-    /* ---------- progress (lessons / exercises) ---------- */
     async pullProgress() {
       const row = check(await this.client.from('progress').select('data').maybeSingle());
       return row ? row.data : null;
@@ -135,7 +126,6 @@
       cloud.pushProgress(store.progress()).catch((e) => console.warn('progress sync', e));
     }, 1500),
 
-    /** Merge cloud progress into this browser (a lesson/exercise done anywhere counts). */
     async afterLogin() {
       if (!this.user || this.mergedFor === this.user.id) return;
       this.mergedFor = this.user.id;
@@ -158,7 +148,6 @@
     },
   };
 
-  // push progress whenever it changes locally
   store.onSet = (key) => { if (key === 'progress' && cloud.loggedIn) cloud.queueProgress(); };
 
   cloud.thai = thai;

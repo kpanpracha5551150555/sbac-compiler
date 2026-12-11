@@ -1,4 +1,3 @@
-/* SBAC Compiler — home / dashboard */
 (function (S) {
   'use strict';
   const U = S.util;

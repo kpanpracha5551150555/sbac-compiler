@@ -1,4 +1,3 @@
-/* SBAC Compiler — tutorial lessons (Thai) */
 (function (S) {
   'use strict';
 

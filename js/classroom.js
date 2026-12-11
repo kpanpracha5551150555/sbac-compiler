@@ -1,4 +1,3 @@
-/* SBAC Compiler — Phase 4: classroom data layer (Supabase) + problem helpers */
 (function (S) {
   'use strict';
   const cloud = S.cloud, engine = S.engine;
@@ -27,7 +26,6 @@
   }
 
   const api = {
-    /* ---------- classes ---------- */
     async myClasses() {
       const rows = check(await db().from('class_members').select('role, display_name, classes(id, name, join_code, owner_id, created_at)').eq('user_id', me()));
       return rows.filter((r) => r.classes).map((r) => Object.assign({}, r.classes, { role: r.classes.owner_id === me() ? 'teacher' : 'student', my_name: r.display_name }))
@@ -66,7 +64,6 @@
     async removeMember(classId, userId) { check(await db().from('class_members').delete().eq('class_id', classId).eq('user_id', userId)); },
     async setMyName(classId, name) { check(await db().from('class_members').update({ display_name: name }).eq('class_id', classId).eq('user_id', me())); },
 
-    /* ---------- assignments ---------- */
     async assignments(classId) {
       return check(await db().from('assignments').select('*').eq('class_id', classId).order('created_at', { ascending: true }));
     },
@@ -79,7 +76,6 @@
       const r = check(await db().from('assignment_keys').select('solutions').eq('assignment_id', assignmentId).maybeSingle());
       return r ? r.solutions : {};
     },
-    /** Save assignment + private answer keys. a: {id?, class_id, title, description, due_at, published, show_expected, items}, solutions: {key: sql} */
     async saveAssignment(a, solutions) {
       const row = { class_id: a.class_id, title: a.title, description: a.description || '', due_at: a.due_at || null, published: !!a.published, show_expected: !!a.show_expected, items: a.items };
       const saved = a.id
@@ -90,7 +86,6 @@
     },
     async deleteAssignment(id) { check(await db().from('assignments').delete().eq('id', id)); },
 
-    /* ---------- submissions ---------- */
     async mySubmissions(assignmentIds) {
       if (!assignmentIds.length) return [];
       return check(await db().from('submissions').select('*').eq('user_id', me()).in('assignment_id', assignmentIds));
@@ -104,10 +99,6 @@
     },
   };
 
-  /* ---------- problems: bank exercise or teacher-written ---------- */
-  // item stored in assignments.items:
-  //   { type: 'bank', id: 'e01' }
-  //   { type: 'custom', key: 'c1', title, prompt, level, dataset | null, setup | null, ordered, check, expected: {columns, rows} }
   function resolve(item) {
     if (item.type === 'bank') {
       const ex = S.exercises.find((e) => e.id === item.id);
@@ -120,7 +111,6 @@
     return p.dataset ? engine.runIsolated(p.dataset, code, 'tsql', p.check) : engine.runWithSetup(p.setup || '', code, 'tsql', p.check);
   }
   const resultTable = (p, r) => engine.lastTable(p.check ? r.check : r);
-  /** Expected table: from the stored snapshot (custom) or by running the solution (bank / teacher with key). */
   const expCache = new Map();
   function expectedOf(p, solution) {
     if (p.expected && !solution) return p.expected;
@@ -130,7 +120,6 @@
     if (!expCache.has(k)) { const r = runProblem(p, sol); expCache.set(k, r.ok ? resultTable(p, r) : null); }
     return expCache.get(k);
   }
-  /** Grade code for a problem → {ok, verdict, user, expected, result} */
   function grade(p, code, solution) {
     const r = runProblem(p, code);
     const exp = expectedOf(p, solution);

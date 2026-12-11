@@ -1,7 +1,4 @@
--- SBAC Compiler — Phase 4: classroom mode
--- Run once in Supabase → SQL Editor (after schema.sql). Safe to run again.
 
--- ---------- tables ----------
 create table if not exists public.classes (
   id          uuid primary key default gen_random_uuid(),
   owner_id    uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -34,7 +31,6 @@ create table if not exists public.assignments (
 );
 create index if not exists assignments_class on public.assignments (class_id, created_at);
 
--- answer keys of teacher-written problems: only the teacher can read them
 create table if not exists public.assignment_keys (
   assignment_id  uuid primary key references public.assignments (id) on delete cascade,
   solutions      jsonb not null default '{}'::jsonb check (pg_column_size(solutions) < 500000)
@@ -54,7 +50,6 @@ drop trigger if exists assignments_touch on public.assignments;
 create trigger assignments_touch before update on public.assignments
   for each row execute function public.sbac_touch();
 
--- ---------- helper functions (security definer → no RLS recursion) ----------
 create or replace function public.sbac_is_member(cid uuid) returns boolean
 language sql stable security definer set search_path = public as $$
   select exists (select 1 from class_members where class_id = cid and user_id = auth.uid());
@@ -76,7 +71,6 @@ language sql stable security definer set search_path = public as $$
   );
 $$;
 
--- the class owner becomes a member (role teacher) automatically
 create or replace function public.sbac_class_owner_member() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -88,7 +82,6 @@ drop trigger if exists classes_owner_member on public.classes;
 create trigger classes_owner_member after insert on public.classes
   for each row execute function public.sbac_class_owner_member();
 
--- students join with the 6-character code
 create or replace function public.join_class(p_code text, p_name text) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare cid uuid;
@@ -104,7 +97,6 @@ begin
   return cid;
 end $$;
 
--- at most 50 classes per teacher
 create or replace function public.sbac_class_quota() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
@@ -122,7 +114,6 @@ grant execute on function public.join_class(text, text) to authenticated;
 grant execute on function public.sbac_is_member(uuid), public.sbac_is_teacher(uuid),
   public.sbac_assignment_class(uuid), public.sbac_can_see_assignment(uuid) to authenticated;
 
--- ---------- privileges (rows are limited by RLS below) ----------
 revoke all on public.classes, public.class_members, public.assignments, public.assignment_keys, public.submissions from anon;
 grant select, insert, update, delete on public.classes to authenticated;
 grant select, delete on public.class_members to authenticated;
@@ -131,7 +122,6 @@ grant select, insert, update, delete on public.assignments to authenticated;
 grant select, insert, update, delete on public.assignment_keys to authenticated;
 grant select, insert, update on public.submissions to authenticated;
 
--- ---------- Row Level Security ----------
 alter table public.classes enable row level security;
 alter table public.class_members enable row level security;
 alter table public.assignments enable row level security;
