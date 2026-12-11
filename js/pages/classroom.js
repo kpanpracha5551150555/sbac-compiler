@@ -21,8 +21,7 @@
     if (!cloud.loggedIn) {
       return page(h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'ห้องเรียน'), h('p', null, 'ครูสร้างห้องและมอบหมายงาน นักเรียนเข้าห้องด้วยรหัส ส่งงานแล้วระบบตรวจให้อัตโนมัติ'))),
         h('div', { class: 'banner' }, h('div', null, h('b', null, 'ต้องเข้าสู่ระบบก่อนใช้ห้องเรียน'), h('p', null, 'ทั้งครูและนักเรียนใช้บัญชีอีเมลของตัวเอง')),
-          h('div', { style: { display: 'flex', gap: '8px' } },
-            h('button', { class: 'btn', onclick: () => S.account.authDialog('signup') }, 'สมัครสมาชิก'),
+          h('div', { style: { display: 'flex', gap: '8px' } }, h('button', { class: 'btn', onclick: () => S.account.authDialog('signup') }, 'สมัครสมาชิก'),
             h('button', { class: 'btn btn-primary', onclick: () => S.account.authDialog('login') }, 'เข้าสู่ระบบ'))));
     }
     const c = page(h('div', { class: 'page-head' },
@@ -55,8 +54,7 @@
     const name = h('input', { class: 'input', placeholder: 'ชื่อ-นามสกุล และเลขที่', value: savedName(), maxlength: 80 });
     const msg = h('div', { class: 'auth-msg err', hidden: true });
     modal({
-      title: 'เข้าห้องด้วยรหัส',
-      body: h('div', null, h('label', { class: 'field', style: { marginBottom: '12px' } }, 'รหัสห้อง 6 ตัว (ขอจากครู)', code),
+      title: 'เข้าห้องด้วยรหัส', body: h('div', null, h('label', { class: 'field', style: { marginBottom: '12px' } }, 'รหัสห้อง 6 ตัว (ขอจากครู)', code),
         h('label', { class: 'field', style: { marginBottom: '12px' } }, 'ชื่อที่ครูจะเห็น', name), msg),
       actions: [{ label: 'ยกเลิก' }, { label: 'เข้าห้อง', primary: true, onClick: async () => {
         const cv = code.value.trim().toUpperCase(), nv = name.value.trim();
@@ -105,12 +103,10 @@
       assignments.forEach((a) => {
         const done = new Set(subs.filter((s) => s.assignment_id === a.id && s.passed).map((s) => s.user_id + '|' + s.item_key));
         const total = a.items.length * students.length;
-        list.append(h('div', { class: 'proj-row' },
-          h('div', { class: 'proj-ico' }, icon('target')),
+        list.append(h('div', { class: 'proj-row' }, h('div', { class: 'proj-ico' }, icon('target')),
           h('div', { style: { minWidth: 0 } }, h('a', { class: 't', href: `#/classroom/${cls.id}/a/${a.id}`, style: { color: 'var(--text)' } }, a.title, a.published ? null : h('span', { class: 'badge medium', style: { marginLeft: '8px' } }, 'ฉบับร่าง')),
             h('div', { class: 'd' }, `${a.items.length} ข้อ · ${a.due_at ? 'ส่งภายใน ' + fmtDate(a.due_at) : 'ไม่กำหนดวันส่ง'} · ผ่านแล้ว ${done.size}/${total}`)),
-          h('div', { class: 'acts' },
-            h('a', { class: 'btn btn-sm', href: `#/classroom/${cls.id}/a/${a.id}` }, 'ดูผล'),
+          h('div', { class: 'acts' }, h('a', { class: 'btn btn-sm', href: `#/classroom/${cls.id}/a/${a.id}` }, 'ดูผล'),
             h('a', { class: 'btn btn-sm', href: `#/classroom/${cls.id}/edit/${a.id}` }, 'แก้ไข'))));
       });
       c.append(list);
@@ -131,8 +127,7 @@
 
   function classMenu(cls) {
     modal({
-      title: 'จัดการห้อง ' + cls.name,
-      body: h('div', { style: { display: 'grid', gap: '10px' } },
+      title: 'จัดการห้อง ' + cls.name, body: h('div', { style: { display: 'grid', gap: '10px' } },
         h('button', { class: 'btn', onclick: async () => { const n = await promptBox('เปลี่ยนชื่อห้อง', 'ชื่อห้อง', cls.name); if (n) { try { await C.renameClass(cls.id, n.slice(0, 120)); U.closeMenus(); renderClass(cls.id); } catch (e) { toast(e.message, 'err'); } } } }, 'เปลี่ยนชื่อห้อง'),
         h('button', { class: 'btn', onclick: async () => { if (await confirmBox('สร้างรหัสใหม่', 'รหัสเดิมจะใช้เข้าห้องไม่ได้อีก (นักเรียนที่อยู่ในห้องแล้วไม่กระทบ)', 'สร้างรหัสใหม่')) { try { const code = await C.newJoinCode(cls.id); toast('รหัสใหม่ ' + code, 'ok'); renderClass(cls.id); } catch (e) { toast(e.message, 'err'); } } } }, 'สร้างรหัสเข้าห้องใหม่'),
         h('button', { class: 'btn btn-danger', onclick: async () => {
@@ -145,13 +140,11 @@
   function studentClass(c, cls, assignments, subs) {
     c.append(h('div', { class: 'page-head', style: { marginTop: '10px' } },
       h('div', null, h('div', { class: 'eyebrow' }, 'ห้องที่ฉันเรียน'), h('h1', null, cls.name), h('p', null, `งาน ${assignments.length} ชิ้น`)),
-      h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-        h('button', { class: 'btn btn-sm', onclick: async () => {
+      h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, h('button', { class: 'btn btn-sm', onclick: async () => {
           const n = await promptBox('ชื่อที่ครูเห็น', 'ชื่อ-นามสกุล และเลขที่', savedName());
           if (!n) return;
           try { await C.setMyName(cls.id, n.slice(0, 80)); store.set('displayName', n); toast('เปลี่ยนชื่อแล้ว', 'ok'); } catch (e) { toast(e.message, 'err'); }
-        } }, 'เปลี่ยนชื่อที่ครูเห็น'),
-        h('button', { class: 'btn btn-sm btn-danger', onclick: async () => {
+        } }, 'เปลี่ยนชื่อที่ครูเห็น'), h('button', { class: 'btn btn-sm btn-danger', onclick: async () => {
           if (!(await confirmBox('ออกจากห้อง', `ออกจากห้อง <b>${U.esc(cls.name)}</b>?`, 'ออกจากห้อง', true))) return;
           try { await C.leaveClass(cls.id); go('#/classroom'); } catch (e) { toast(e.message, 'err'); }
         } }, 'ออกจากห้อง'))));
@@ -163,8 +156,7 @@
       const total = a.items.length;
       const status = passed >= total ? h('span', { class: 'badge easy' }, '✓ ครบแล้ว')
         : isLate(a) ? h('span', { class: 'badge hard' }, 'เลยกำหนด') : h('span', { class: 'badge medium' }, 'ยังไม่ครบ');
-      list.append(h('div', { class: 'proj-row' },
-        h('div', { class: 'proj-ico' }, icon('target')),
+      list.append(h('div', { class: 'proj-row' }, h('div', { class: 'proj-ico' }, icon('target')),
         h('div', { style: { minWidth: 0 } }, h('a', { class: 't', href: `#/classroom/${cls.id}/a/${a.id}`, style: { color: 'var(--text)' } }, a.title),
           h('div', { class: 'd' }, `${total} ข้อ · ผ่าน ${passed}/${total} · ${a.due_at ? 'ส่งภายใน ' + fmtDate(a.due_at) : 'ไม่กำหนดวันส่ง'}`)),
         h('div', { class: 'acts' }, status, h('a', { class: 'btn btn-sm btn-primary', href: `#/classroom/${cls.id}/a/${a.id}` }, passed ? 'ทำต่อ' : 'เริ่มทำ'))));
@@ -210,8 +202,7 @@
         return [m.display_name || '(ไม่มีชื่อ)'].concat(cells, [`${sum}/${totalItems}`]);
       });
       const claimed = subs.filter((s) => s.passed && res.get(s.assignment_id + '|' + s.user_id + '|' + s.item_key) === false).length;
-      c.append(h('div', { class: 'toolbar' },
-        h('span', { class: 'muted small' }, 'คะแนน = จำนวนข้อที่ผ่าน โดยตรวจโค้ดของนักเรียนซ้ำในเครื่องของครู'),
+      c.append(h('div', { class: 'toolbar' }, h('span', { class: 'muted small' }, 'คะแนน = จำนวนข้อที่ผ่าน โดยตรวจโค้ดของนักเรียนซ้ำในเครื่องของครู'),
         h('span', { class: 'grow' }),
         h('button', { class: 'btn btn-sm', onclick: () => U.downloadText(`คะแนน-${cls.name}.csv`, U.toCSV(cols, rows), 'text/csv') }, icon('download'), 'ส่งออก CSV (Excel)')));
       if (claimed) c.append(h('div', { class: 'hint-box' }, `⚠ มี ${claimed} คำตอบที่บันทึกว่าผ่าน แต่ตรวจซ้ำแล้วไม่ผ่าน — ไม่นับคะแนน (ดูรายละเอียดในหน้าผลของแต่ละงาน)`));
@@ -234,8 +225,7 @@
     if (my !== token) return;
     c.lastChild.remove();
     const items = a.items.map(C.resolve).filter(Boolean);
-    c.append(h('div', { class: 'page-head', style: { marginTop: '10px' } },
-      h('div', null, h('div', { class: 'eyebrow' }, cls.name), h('h1', null, a.title),
+    c.append(h('div', { class: 'page-head', style: { marginTop: '10px' } }, h('div', null, h('div', { class: 'eyebrow' }, cls.name), h('h1', null, a.title),
         h('p', null, `${items.length} ข้อ · ${a.due_at ? 'ส่งภายใน ' + fmtDate(a.due_at) : 'ไม่กำหนดวันส่ง'} · ${a.published ? 'นักเรียนเห็นแล้ว' : 'ฉบับร่าง (นักเรียนยังไม่เห็น)'}`)),
       h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
         h('a', { class: 'btn btn-sm', href: `#/classroom/${cid}/a/${aid}?mode=work` }, icon('play'), 'ลองทำแบบนักเรียน'),
@@ -275,8 +265,7 @@
   function showSubmission(m, p, s, solution, a) {
     const g = C.grade(p, s.code, solution);
     modal({
-      title: `${m.display_name} — ${p.title}`, wide: true,
-      body: h('div', null,
+      title: `${m.display_name} — ${p.title}`, wide: true, body: h('div', null,
         h('p', { class: 'muted small' }, 'ส่งเมื่อ ' + fmtDate(s.submitted_at) + (isLate(a, s.submitted_at) ? ' (เลยกำหนด)' : '')),
         h('pre', { class: 'code-block' }, s.code || '(ว่าง)'),
         h('div', { class: 'verdict ' + (g.ok ? 'ok' : 'bad'), style: { marginTop: '12px' } }, g.ok ? 'ตรวจซ้ำแล้ว: ถูกต้อง' : 'ตรวจซ้ำแล้ว: ' + g.verdict.reason),
@@ -312,8 +301,7 @@
       if (!st.items.length) itemsBox.append(h('div', { class: 'muted' }, 'ยังไม่มีโจทย์ — เพิ่มจากคลังโจทย์หรือเขียนโจทย์เอง'));
       st.items.forEach((it, i) => {
         const p = C.resolve(it);
-        itemsBox.append(h('div', { class: 'proj-row' },
-          h('div', { class: 'ex-num' }, String(i + 1)),
+        itemsBox.append(h('div', { class: 'proj-row' }, h('div', { class: 'ex-num' }, String(i + 1)),
           h('div', { style: { minWidth: 0 } }, h('div', { class: 't' }, p ? p.title : '(ไม่พบโจทย์)'),
             h('div', { class: 'd' }, (it.type === 'bank' ? 'คลังโจทย์ · ' : 'โจทย์ของครู · ') + (p ? (LEVELS[p.level] || '') + ' · ' + (p.dataset ? S.datasets[p.dataset].name : 'ข้อมูลกำหนดเอง') : ''))),
           h('div', { class: 'acts' },
@@ -325,14 +313,11 @@
     }
     drawItems();
     c.append(h('div', { class: 'page-head', style: { marginTop: '10px' } }, h('div', null, h('div', { class: 'eyebrow' }, cls.name), h('h1', null, a ? 'แก้ไขงาน' : 'สร้างงานใหม่'))));
-    c.append(h('div', { style: { display: 'grid', gap: '14px', maxWidth: '820px' } },
-      h('label', { class: 'field' }, 'ชื่องาน', title),
-      h('label', { class: 'field' }, 'คำอธิบาย', desc),
-      h('label', { class: 'field' }, 'กำหนดส่ง (ไม่บังคับ — เลยกำหนดยังส่งได้ แต่จะถูกทำเครื่องหมาย ⏰)', due),
+    c.append(h('div', { style: { display: 'grid', gap: '14px', maxWidth: '820px' } }, h('label', { class: 'field' }, 'ชื่องาน', title),
+      h('label', { class: 'field' }, 'คำอธิบาย', desc), h('label', { class: 'field' }, 'กำหนดส่ง (ไม่บังคับ — เลยกำหนดยังส่งได้ แต่จะถูกทำเครื่องหมาย ⏰)', due),
       h('label', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, pub, 'เผยแพร่ให้นักเรียนเห็น (ไม่ติ๊ก = เก็บเป็นฉบับร่าง)'),
       h('label', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, showExp, 'ให้นักเรียนดู "ผลลัพธ์ที่ควรได้" ของแต่ละข้อ')));
-    c.append(h('h2', { class: 'section-title' }, 'โจทย์'), itemsBox,
-      h('div', { class: 'toolbar', style: { marginTop: '12px' } },
+    c.append(h('h2', { class: 'section-title' }, 'โจทย์'), itemsBox, h('div', { class: 'toolbar', style: { marginTop: '12px' } },
         h('button', { class: 'btn btn-sm', onclick: () => bankDialog(st, drawItems) }, icon('plus'), 'เพิ่มจากคลังโจทย์'),
         h('button', { class: 'btn btn-sm', onclick: () => customDialog(st, null, drawItems) }, icon('code'), 'เขียนโจทย์เอง')));
     const saveBtn = h('button', { class: 'btn btn-primary', onclick: async () => {
@@ -348,8 +333,7 @@
         go(`#/classroom/${cid}/a/${saved.id}`);
       } catch (e) { toast(e.message, 'err'); saveBtn.disabled = false; }
     } }, icon('save'), 'บันทึกงาน');
-    c.append(h('div', { class: 'toolbar', style: { marginTop: '28px', paddingTop: '16px', borderTop: '1px solid var(--line)' } },
-      saveBtn,
+    c.append(h('div', { class: 'toolbar', style: { marginTop: '28px', paddingTop: '16px', borderTop: '1px solid var(--line)' } }, saveBtn,
       a ? h('button', { class: 'btn btn-danger', onclick: async () => {
         if (!(await confirmBox('ลบงาน', `ลบงาน <b>${U.esc(a.title)}</b> และงานที่นักเรียนส่งทั้งหมด? กู้คืนไม่ได้`, 'ลบงาน', true))) return;
         try { await C.deleteAssignment(a.id); go('#/classroom/' + cid); } catch (e) { toast(e.message, 'err'); }
@@ -372,8 +356,7 @@
       });
     });
     modal({
-      title: 'เลือกโจทย์จากคลัง', body: list, wide: true,
-      actions: [{ label: 'ยกเลิก' }, { label: 'ใช้โจทย์ที่เลือก', primary: true, onClick: () => {
+      title: 'เลือกโจทย์จากคลัง', body: list, wide: true, actions: [{ label: 'ยกเลิก' }, { label: 'ใช้โจทย์ที่เลือก', primary: true, onClick: () => {
         st.items = st.items.filter((i) => i.type !== 'bank' || chosen.has(i.id));
         S.exercises.forEach((e) => { if (chosen.has(e.id) && !st.items.some((i) => i.type === 'bank' && i.id === e.id)) st.items.push({ type: 'bank', id: e.id }); });
         redraw();
@@ -413,13 +396,10 @@
       return t;
     };
     modal({
-      title: existing ? 'แก้ไขโจทย์' : 'เขียนโจทย์เอง', wide: true,
-      body: h('div', { style: { display: 'grid', gap: '12px' } },
-        h('label', { class: 'field' }, 'ชื่อโจทย์', title),
-        h('label', { class: 'field' }, 'โจทย์ (นักเรียนเห็น)', prompt),
+      title: existing ? 'แก้ไขโจทย์' : 'เขียนโจทย์เอง', wide: true, body: h('div', { style: { display: 'grid', gap: '12px' } },
+        h('label', { class: 'field' }, 'ชื่อโจทย์', title), h('label', { class: 'field' }, 'โจทย์ (นักเรียนเห็น)', prompt),
         h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' } }, h('label', { class: 'field' }, 'ระดับ', level), h('label', { class: 'field' }, 'ข้อมูลที่ใช้', ds)),
-        setupWrap,
-        h('label', { class: 'field' }, 'เฉลย (นักเรียนไม่เห็น — ใช้คำนวณผลลัพธ์ที่ควรได้)', solHost),
+        setupWrap, h('label', { class: 'field' }, 'เฉลย (นักเรียนไม่เห็น — ใช้คำนวณผลลัพธ์ที่ควรได้)', solHost),
         h('label', { class: 'field' }, 'คำสั่งตรวจ (ไม่บังคับ — สำหรับโจทย์ INSERT/UPDATE/CREATE: รันหลังโค้ดนักเรียนแล้วเทียบผล)', checkInput),
         h('label', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, ordered, 'ต้องเรียงลำดับแถวให้ตรง (ORDER BY)'),
         h('div', null, h('button', { class: 'btn btn-sm', onclick: test }, icon('play'), 'ทดลองรันเฉลย')), out),
@@ -502,10 +482,8 @@
     function drawActions() {
       actions.innerHTML = '';
       const s = subOf(cur);
-      add(actions, 
-        h('button', { class: 'btn btn-sm', onclick: run, title: 'Ctrl + Enter' }, icon('play'), 'รัน'),
-        h('button', { class: 'btn btn-sm btn-run', onclick: submit }, icon('check'), 'ส่งคำตอบ'),
-        h('span', { class: 'grow' }),
+      add(actions, h('button', { class: 'btn btn-sm', onclick: run, title: 'Ctrl + Enter' }, icon('play'), 'รัน'),
+        h('button', { class: 'btn btn-sm btn-run', onclick: submit }, icon('check'), 'ส่งคำตอบ'), h('span', { class: 'grow' }),
         s ? h('span', { class: 'muted small' }, (s.passed ? '✓ ผ่านแล้ว · ' : 'ส่งล่าสุด · ') + fmtDate(s.submitted_at)) : h('span', { class: 'muted small' }, 'ยังไม่ส่ง'),
         cur.hint ? h('button', { class: 'btn btn-sm btn-ghost', onclick: () => out.prepend(h('div', { class: 'hint-box' }, '💡 ' + cur.hint)) }, icon('bulb'), 'คำใบ้') : null);
     }
@@ -550,11 +528,7 @@
 
   S.pages = S.pages || {};
   S.pages.classroom = {
-    init(el) {
-      root = el;
-      cloud.on((type) => { if (type === 'auth' && !root.hidden && route) S.pages.classroom.show(route); });
-    },
-    show(r) {
+    init(el) { root = el; cloud.on((type) => { if (type === 'auth' && !root.hidden && route) S.pages.classroom.show(route); }); }, show(r) {
       route = r;
       cm = null;
       const [cid, sub, aid] = r.params;
@@ -563,7 +537,6 @@
       if (sub === 'edit' && aid) return renderEditor(cid, aid);
       if (sub === 'a' && aid) return r.query.get('mode') === 'work' ? renderWork(cid, aid) : renderResults(cid, aid);
       return renderClass(cid, r.query.get('tab'));
-    },
-    onTheme() { if (cm) cm.refresh(); },
+    }, onTheme() { if (cm) cm.refresh(); },
   };
 })(window.SBAC);

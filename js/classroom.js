@@ -2,13 +2,10 @@
   'use strict';
   const cloud = S.cloud, engine = S.engine;
 
-  const ERR = [
-    [/class not found/i, 'ไม่พบห้องเรียนที่ใช้รหัสนี้ — ตรวจสอบรหัส 6 ตัวอีกครั้ง'],
-    [/display name required/i, 'กรุณาใส่ชื่อที่จะให้ครูเห็น'],
+  const ERR = [[/class not found/i, 'ไม่พบห้องเรียนที่ใช้รหัสนี้ — ตรวจสอบรหัส 6 ตัวอีกครั้ง'], [/display name required/i, 'กรุณาใส่ชื่อที่จะให้ครูเห็น'],
     [/class limit reached/i, 'สร้างห้องเรียนได้สูงสุด 50 ห้อง'],
     [/relation .* does not exist|Could not find the (table|function)/i, 'ระบบห้องเรียนยังไม่ได้ติดตั้งบนฐานข้อมูล — ต้องรัน supabase/classroom.sql ก่อน'],
-    [/permission denied/i, 'ไม่มีสิทธิ์ทำรายการนี้'],
-  ];
+    [/permission denied/i, 'ไม่มีสิทธิ์ทำรายการนี้'],];
   function check(res) {
     if (res.error) {
       const raw = String(res.error.message || res.error);
@@ -20,33 +17,26 @@
   const db = () => cloud.client;
   const me = () => (cloud.user ? cloud.user.id : null);
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  function newCode() {
-    const a = new Uint8Array(6); crypto.getRandomValues(a);
-    return Array.from(a, (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
-  }
+  function newCode() { const a = new Uint8Array(6); crypto.getRandomValues(a); return Array.from(a, (b) => CODE_CHARS[b % CODE_CHARS.length]).join(''); }
 
   const api = {
     async myClasses() {
       const rows = check(await db().from('class_members').select('role, display_name, classes(id, name, join_code, owner_id, created_at)').eq('user_id', me()));
       return rows.filter((r) => r.classes).map((r) => Object.assign({}, r.classes, { role: r.classes.owner_id === me() ? 'teacher' : 'student', my_name: r.display_name }))
         .sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
-    },
-    async getClass(id) {
+    }, async getClass(id) {
       const c = check(await db().from('classes').select('*').eq('id', id).maybeSingle());
       if (!c) throw new Error('ไม่พบห้องเรียน หรือคุณไม่ได้อยู่ในห้องนี้');
       c.role = c.owner_id === me() ? 'teacher' : 'student';
       return c;
-    },
-    async createClass(name) {
+    }, async createClass(name) {
       for (let i = 0; i < 5; i++) {
         const res = await db().from('classes').insert({ name, join_code: newCode() }).select('*').single();
         if (res.error && /duplicate key|unique/i.test(res.error.message)) continue;
         return check(res);
       }
       throw new Error('สร้างรหัสห้องไม่สำเร็จ ลองใหม่อีกครั้ง');
-    },
-    async renameClass(id, name) { check(await db().from('classes').update({ name }).eq('id', id)); },
-    async newJoinCode(id) {
+    }, async renameClass(id, name) { check(await db().from('classes').update({ name }).eq('id', id)); }, async newJoinCode(id) {
       for (let i = 0; i < 5; i++) {
         const code = newCode();
         const res = await db().from('classes').update({ join_code: code }).eq('id', id);
@@ -54,47 +44,36 @@
         check(res); return code;
       }
       throw new Error('สร้างรหัสใหม่ไม่สำเร็จ');
-    },
-    async deleteClass(id) { check(await db().from('classes').delete().eq('id', id)); },
+    }, async deleteClass(id) { check(await db().from('classes').delete().eq('id', id)); },
     async joinClass(code, name) { return check(await db().rpc('join_class', { p_code: code, p_name: name })); },
-    async leaveClass(id) { check(await db().from('class_members').delete().eq('class_id', id).eq('user_id', me())); },
-    async members(classId) {
+    async leaveClass(id) { check(await db().from('class_members').delete().eq('class_id', id).eq('user_id', me())); }, async members(classId) {
       return check(await db().from('class_members').select('user_id, role, display_name, joined_at').eq('class_id', classId).order('display_name'));
-    },
-    async removeMember(classId, userId) { check(await db().from('class_members').delete().eq('class_id', classId).eq('user_id', userId)); },
+    }, async removeMember(classId, userId) { check(await db().from('class_members').delete().eq('class_id', classId).eq('user_id', userId)); },
     async setMyName(classId, name) { check(await db().from('class_members').update({ display_name: name }).eq('class_id', classId).eq('user_id', me())); },
 
-    async assignments(classId) {
-      return check(await db().from('assignments').select('*').eq('class_id', classId).order('created_at', { ascending: true }));
-    },
+    async assignments(classId) { return check(await db().from('assignments').select('*').eq('class_id', classId).order('created_at', { ascending: true })); },
     async getAssignment(id) {
       const a = check(await db().from('assignments').select('*').eq('id', id).maybeSingle());
       if (!a) throw new Error('ไม่พบงานนี้');
       return a;
-    },
-    async getKeys(assignmentId) {
+    }, async getKeys(assignmentId) {
       const r = check(await db().from('assignment_keys').select('solutions').eq('assignment_id', assignmentId).maybeSingle());
       return r ? r.solutions : {};
-    },
-    async saveAssignment(a, solutions) {
+    }, async saveAssignment(a, solutions) {
       const row = { class_id: a.class_id, title: a.title, description: a.description || '', due_at: a.due_at || null, published: !!a.published, show_expected: !!a.show_expected, items: a.items };
-      const saved = a.id
-        ? check(await db().from('assignments').update(row).eq('id', a.id).select('*').single())
+      const saved = a.id ? check(await db().from('assignments').update(row).eq('id', a.id).select('*').single())
         : check(await db().from('assignments').insert(row).select('*').single());
       check(await db().from('assignment_keys').upsert({ assignment_id: saved.id, solutions: solutions || {} }, { onConflict: 'assignment_id' }));
       return saved;
-    },
-    async deleteAssignment(id) { check(await db().from('assignments').delete().eq('id', id)); },
+    }, async deleteAssignment(id) { check(await db().from('assignments').delete().eq('id', id)); },
 
     async mySubmissions(assignmentIds) {
       if (!assignmentIds.length) return [];
       return check(await db().from('submissions').select('*').eq('user_id', me()).in('assignment_id', assignmentIds));
-    },
-    async classSubmissions(assignmentIds) {
+    }, async classSubmissions(assignmentIds) {
       if (!assignmentIds.length) return [];
       return check(await db().from('submissions').select('*').in('assignment_id', assignmentIds));
-    },
-    async submit(assignmentId, itemKey, code, passed) {
+    }, async submit(assignmentId, itemKey, code, passed) {
       return check(await db().from('submissions').upsert({ assignment_id: assignmentId, user_id: me(), item_key: itemKey, code, passed, submitted_at: new Date().toISOString() }, { onConflict: 'assignment_id,user_id,item_key' }).select('*').single());
     },
   };

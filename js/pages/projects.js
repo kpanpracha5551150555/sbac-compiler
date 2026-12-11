@@ -16,10 +16,7 @@
   }
 
   async function confirmReplace() {
-    if (ws.data.cloudId && cloud.loggedIn) {
-      try { await ws.saveToCloud(); } catch (e) {  }
-      return true;
-    }
+    if (ws.data.cloudId && cloud.loggedIn) { try { await ws.saveToCloud(); } catch (e) {  } return true; }
     const hasWork = ws.files().some((f) => f.content.trim()) && !ws.data.projectId;
     if (!hasWork) return true;
     return confirmBox('เปิดโปรเจกต์', 'งานที่เปิดอยู่ตอนนี้ยังไม่ได้บันทึก — จะถูกแทนที่<br>ต้องการเปิดโปรเจกต์นี้ต่อไหม?', 'เปิด');
@@ -34,12 +31,7 @@
       toast('เปิด ' + p.name, 'ok');
     } catch (e) { toast(e.message, 'err'); }
   }
-  async function openLocal(p) {
-    if (!(await confirmReplace())) return;
-    await ws.openProject(p);
-    S.pages.editor.resetOutput();
-    location.hash = '#/editor';
-  }
+  async function openLocal(p) { if (!(await confirmReplace())) return; await ws.openProject(p); S.pages.editor.resetOutput(); location.hash = '#/editor'; }
   async function uploadLocal(p, quiet) {
     const row = await cloud.saveProject({ name: p.name, dialect: p.dialect || 'tsql', files: p.files.map((f) => ({ name: f.name, content: f.content })) });
     p.cloudId = row.id;
@@ -52,11 +44,9 @@
     root.innerHTML = '';
     const c = h('div', { class: 'container' });
     root.append(c);
-    c.append(h('div', { class: 'page-head' },
-      h('div', null, h('h1', null, 'งานของฉัน'),
+    c.append(h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'งานของฉัน'),
         h('p', null, cloud.loggedIn ? `บัญชี ${cloud.email} — งานบนคลาวด์เปิดได้จากทุกเครื่อง` : 'โปรเจกต์ที่บันทึกไว้')),
-      h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } },
-        h('a', { class: 'btn', href: '#/templates' }, icon('plus'), 'เริ่มจากแม่แบบ'),
+      h('div', { style: { display: 'flex', gap: '8px', flexWrap: 'wrap' } }, h('a', { class: 'btn', href: '#/templates' }, icon('plus'), 'เริ่มจากแม่แบบ'),
         cloud.loggedIn ? h('button', { class: 'btn', onclick: fetchCloud, title: 'โหลดรายการใหม่' }, icon('refresh')) : null)));
 
     if (!cloud.enabled) {
@@ -65,25 +55,21 @@
     } else if (!cloud.loggedIn) {
       c.append(h('div', { class: 'banner' },
         h('div', null, h('b', null, 'เข้าสู่ระบบเพื่อเก็บงานบนคลาวด์'), h('p', null, 'งานและความคืบหน้าบทเรียนจะตามไปทุกเครื่อง ไม่หายเมื่อล้างเบราว์เซอร์')),
-        h('div', { style: { display: 'flex', gap: '8px' } },
-          h('button', { class: 'btn', onclick: () => S.account.authDialog('signup') }, 'สมัครสมาชิก'),
+        h('div', { style: { display: 'flex', gap: '8px' } }, h('button', { class: 'btn', onclick: () => S.account.authDialog('signup') }, 'สมัครสมาชิก'),
           h('button', { class: 'btn btn-primary', onclick: () => S.account.authDialog('login') }, 'เข้าสู่ระบบ'))));
     }
 
     const cur = ws.data;
     const curState = cloud.loggedIn ? (cur.cloudId ? 'อยู่บนคลาวด์ · บันทึกอัตโนมัติ' : 'ยังไม่ได้บันทึกบนคลาวด์') : (cur.projectId ? 'บันทึกในเครื่องแล้ว' : 'ยังไม่ได้บันทึก');
     c.append(h('h2', { class: 'section-title' }, 'กำลังเปิดอยู่'));
-    c.append(h('div', { class: 'proj-row current' },
-      h('div', { class: 'proj-ico' }, icon('code')),
+    c.append(h('div', { class: 'proj-row current' }, h('div', { class: 'proj-ico' }, icon('code')),
       h('div', { style: { minWidth: 0 } }, h('div', { class: 't', onclick: () => { location.hash = '#/editor'; } }, cur.name || 'งานไม่มีชื่อ'),
         h('div', { class: 'd' }, `${cur.files.length} ไฟล์ · ${D.get(cur.dialect).short || D.get(cur.dialect).label} · ${curState}`)),
-      h('div', { class: 'acts' },
-        cloud.loggedIn && !cur.cloudId ? h('button', { class: 'btn btn-sm btn-primary', onclick: async () => {
+      h('div', { class: 'acts' }, cloud.loggedIn && !cur.cloudId ? h('button', { class: 'btn btn-sm btn-primary', onclick: async () => {
           const name = await promptBox('บันทึกบนคลาวด์', 'ชื่อโปรเจกต์', cur.name || 'โปรเจกต์ของฉัน');
           if (!name) return;
           try { await ws.saveToCloud(name); toast('บันทึกบนคลาวด์แล้ว', 'ok'); fetchCloud(); } catch (e) { toast(e.message, 'err'); }
-        } }, icon('save'), 'บันทึกขึ้นคลาวด์') : null,
-        h('a', { class: 'btn btn-sm', href: '#/editor' }, 'ไปที่ Compiler'))));
+        } }, icon('save'), 'บันทึกขึ้นคลาวด์') : null, h('a', { class: 'btn btn-sm', href: '#/editor' }, 'ไปที่ Compiler'))));
 
     if (cloud.loggedIn) {
       c.append(h('h2', { class: 'section-title' }, '☁ บนคลาวด์', cloudRows ? h('span', { class: 'muted small' }, `${cloudRows.length} โปรเจกต์`) : null));
@@ -94,18 +80,15 @@
         const list = h('div', { class: 'proj-list' });
         cloudRows.forEach((row) => {
           const isCur = row.id === ws.data.cloudId;
-          list.append(h('div', { class: 'proj-row' + (isCur ? ' current' : '') },
-            h('div', { class: 'proj-ico' }, '☁'),
+          list.append(h('div', { class: 'proj-row' + (isCur ? ' current' : '') }, h('div', { class: 'proj-ico' }, '☁'),
             h('div', { style: { minWidth: 0 } }, h('div', { class: 't', onclick: () => (isCur ? (location.hash = '#/editor') : openCloud(row)) }, row.name, isCur ? h('span', { class: 'muted small' }, ' · กำลังเปิดอยู่') : null),
               h('div', { class: 'd' }, `${filesOf(row).length} ไฟล์ · ${(D.get(row.dialect).short || row.dialect)} · แก้ไขล่าสุด ${when(row.updated_at)}`)),
-            h('div', { class: 'acts' },
-              isCur ? null : h('button', { class: 'btn btn-sm btn-primary', onclick: () => openCloud(row) }, 'เปิด'),
+            h('div', { class: 'acts' }, isCur ? null : h('button', { class: 'btn btn-sm btn-primary', onclick: () => openCloud(row) }, 'เปิด'),
               h('button', { class: 'btn btn-sm', onclick: async () => {
                 const name = await promptBox('เปลี่ยนชื่อ', 'ชื่อโปรเจกต์', row.name);
                 if (!name || name === row.name) return;
                 try { await cloud.renameProject(row.id, name); if (isCur) { ws.data.name = name; ws.save(); } fetchCloud(); } catch (e) { toast(e.message, 'err'); }
-              } }, 'เปลี่ยนชื่อ'),
-              h('button', { class: 'btn btn-sm btn-danger', onclick: async () => {
+              } }, 'เปลี่ยนชื่อ'), h('button', { class: 'btn btn-sm btn-danger', onclick: async () => {
                 if (!(await confirmBox('ลบโปรเจกต์', `ลบ <b>${U.esc(row.name)}</b> ออกจากคลาวด์? (กู้คืนไม่ได้)`, 'ลบ', true))) return;
                 try {
                   await cloud.deleteProject(row.id);
@@ -138,8 +121,7 @@
         h('div', { class: 'proj-ico local' }, icon('files')),
         h('div', { style: { minWidth: 0 } }, h('div', { class: 't', onclick: () => openLocal(p) }, p.name),
           h('div', { class: 'd' }, `${p.files.length} ไฟล์ · ${D.get(p.dialect || 'tsql').short || ''} · บันทึก ${when(p.savedAt)}`)),
-        h('div', { class: 'acts' },
-          h('button', { class: 'btn btn-sm', onclick: () => openLocal(p) }, 'เปิด'),
+        h('div', { class: 'acts' }, h('button', { class: 'btn btn-sm', onclick: () => openLocal(p) }, 'เปิด'),
           cloud.loggedIn ? h('button', { class: 'btn btn-sm btn-primary', onclick: async () => { try { await uploadLocal(p); fetchCloud(); } catch (e) { toast(e.message, 'err'); } } }, icon('upload'), 'ขึ้นคลาวด์') : null,
           h('button', { class: 'btn btn-sm btn-danger', onclick: async () => {
             if (!(await confirmBox('ลบโปรเจกต์', `ลบ <b>${U.esc(p.name)}</b> จากเครื่องนี้?`, 'ลบ', true))) return;
@@ -157,10 +139,4 @@
       root = el;
       cloud.on((type) => { if (type === 'auth') { cloudRows = null; if (!root.hidden) fetchCloud(); } });
       ws.on((type) => { if ((type === 'projects' || type === 'files') && !root.hidden) render(); });
-    },
-    show() {
-      root.classList.add('page-scroll');
-      if (cloud.loggedIn) fetchCloud(); else render();
-    },
-  };
-})(window.SBAC);
+    }, show() { root.classList.add('page-scroll'); if (cloud.loggedIn) fetchCloud(); else render(); }, }; })(window.SBAC);

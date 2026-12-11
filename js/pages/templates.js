@@ -47,13 +47,10 @@
 
     const cards = h('div', { class: 'cards' });
     S.templates.forEach((t) => {
-      cards.append(h('div', { class: 'card' },
-        h('div', { style: { display: 'flex', gap: '12px', alignItems: 'center' } },
+      cards.append(h('div', { class: 'card' }, h('div', { style: { display: 'flex', gap: '12px', alignItems: 'center' } },
           h('div', { class: 'card-ico', style: { background: t.color } }, t.letter),
-          h('div', null, h('h3', null, t.title), t.dialect === 'tsql' ? h('span', { class: 'badge tsql' }, 'SQL Server') : null)),
-        h('p', null, t.desc),
-        h('div', { class: 'chips' }, t.tags.map((x) => h('span', { class: 'chip' }, x))),
-        h('div', { class: 'card-foot' },
+          h('div', null, h('h3', null, t.title), t.dialect === 'tsql' ? h('span', { class: 'badge tsql' }, 'SQL Server') : null)), h('p', null, t.desc),
+        h('div', { class: 'chips' }, t.tags.map((x) => h('span', { class: 'chip' }, x))), h('div', { class: 'card-foot' },
           h('button', { class: 'btn btn-primary btn-sm', onclick: () => useTemplate(t) }, 'ใช้แม่แบบนี้'),
           h('button', { class: 'btn btn-sm', onclick: () => preview(t) }, icon('eye'), 'ดูตัวอย่าง'))));
     });
@@ -62,8 +59,7 @@
     c.append(h('h2', { class: 'section-title' }, icon('code'), 'โค้ดสำเร็จรูป (Snippets)'),
       h('p', { class: 'muted', style: { marginTop: '-4px' } }, 'คลิกเพื่อแทรกโค้ดลงในแท็บที่เปิดอยู่ใน Compiler'));
     const snips = h('div', { class: 'cards' });
-    S.snippets.forEach((sn) => snips.append(h('div', { class: 'card' },
-      h('h3', null, sn.title),
+    S.snippets.forEach((sn) => snips.append(h('div', { class: 'card' }, h('h3', null, sn.title),
       h('pre', { class: 'code-block', style: { fontSize: '12.5px', maxHeight: '150px', overflow: 'auto' } }, sn.code),
       h('div', { class: 'card-foot' }, h('button', { class: 'btn btn-sm', onclick: () => insertSnippet(sn) }, icon('plus'), 'แทรกใน Compiler')))));
     c.append(snips);
@@ -71,8 +67,4 @@
   }
 
   S.pages = S.pages || {};
-  S.pages.templates = {
-    init(el) { root = el; },
-    show() { render(); },
-  };
-})(window.SBAC);
+  S.pages.templates = { init(el) { root = el; }, show() { render(); }, }; })(window.SBAC);

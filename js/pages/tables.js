@@ -15,10 +15,8 @@
     const tables = schema();
     if (!tables.length) {
       root.append(h('div', { class: 'container' }, h('div', { class: 'empty' },
-        h('div', { style: { color: 'var(--muted)', marginBottom: '10px' } }, icon('db')),
-        h('h2', null, 'ยังไม่มีตารางในฐานข้อมูล'),
-        h('p', null, 'รันไฟล์ที่มีคำสั่ง CREATE TABLE ใน Compiler, เลือกแม่แบบ หรือนำเข้าไฟล์ CSV'),
-        h('div', { class: 'actions' },
+        h('div', { style: { color: 'var(--muted)', marginBottom: '10px' } }, icon('db')), h('h2', null, 'ยังไม่มีตารางในฐานข้อมูล'),
+        h('p', null, 'รันไฟล์ที่มีคำสั่ง CREATE TABLE ใน Compiler, เลือกแม่แบบ หรือนำเข้าไฟล์ CSV'), h('div', { class: 'actions' },
           h('a', { class: 'btn btn-primary', href: '#/templates' }, icon('template'), 'เลือกแม่แบบ'),
           h('a', { class: 'btn', href: '#/editor' }, icon('code'), 'ไปที่ Compiler'),
           h('button', { class: 'btn', onclick: importCsv }, icon('upload'), 'นำเข้า CSV')))));
@@ -26,14 +24,12 @@
     }
     if (current && !tables.some((t) => t.name === current)) current = null;
 
-    const aside = h('aside', { class: 'lesson-nav' },
-      h('h4', null, 'ฐานข้อมูลของ workspace'),
+    const aside = h('aside', { class: 'lesson-nav' }, h('h4', null, 'ฐานข้อมูลของ workspace'),
       h('a', { class: 'lesson-link' + (!current ? ' active' : ''), href: '#/tables' }, icon('table'), h('span', { class: 'grow' }, 'ภาพรวมทุกตาราง')),
       h('h4', null, `ตาราง (${tables.length})`),
       tables.map((t) => h('a', { class: 'lesson-link' + (current === t.name ? ' active' : ''), href: '#/tables/' + encodeURIComponent(t.name) },
         icon(t.type === 'view' ? 'eye' : 'db'), h('span', { style: { flex: '1', overflow: 'hidden', textOverflow: 'ellipsis' } }, t.name),
-        h('span', { class: 'muted small' }, t.rowCount ?? ''))),
-      h('div', { style: { display: 'grid', gap: '8px', margin: '18px 6px' } },
+        h('span', { class: 'muted small' }, t.rowCount ?? ''))), h('div', { style: { display: 'grid', gap: '8px', margin: '18px 6px' } },
         h('button', { class: 'btn btn-sm', onclick: importCsv }, icon('upload'), 'นำเข้า CSV เป็นตาราง'),
         h('button', { class: 'btn btn-sm btn-danger', onclick: resetAll }, icon('reset'), 'Reset ฐานข้อมูล')));
     const main = h('div', { class: 'main' });
@@ -115,8 +111,7 @@
   }
 
   function schemaView(c, t, tables) {
-    c.append(U.dataGrid(['#', 'คอลัมน์', 'ชนิดข้อมูล', 'คีย์', 'NULL ได้', 'ค่าเริ่มต้น'],
-      t.columns.map((col, i) => {
+    c.append(U.dataGrid(['#', 'คอลัมน์', 'ชนิดข้อมูล', 'คีย์', 'NULL ได้', 'ค่าเริ่มต้น'], t.columns.map((col, i) => {
         const fk = t.fks.find((f) => f.from === col.name);
         return [i + 1, col.name, col.type || '—', [col.pk ? 'PRIMARY KEY' : '', fk ? `FK → ${fk.table}.${fk.to}` : ''].filter(Boolean).join(', ') || '', col.notnull || col.pk ? 'NO' : 'YES', col.dflt];
       })));
@@ -173,8 +168,7 @@
     const nameInput = h('input', { class: 'input', value: file.name.replace(/\.[^.]+$/, '').replace(/[^\w฀-๿]+/g, '_') });
     const preview = U.dataGrid(header.map((c, i) => `${c} (${types[i]})`), data.slice(0, 5));
     modal({
-      title: 'นำเข้า CSV เป็นตาราง', wide: true,
-      body: h('div', null, h('label', { class: 'field' }, 'ชื่อตาราง', nameInput),
+      title: 'นำเข้า CSV เป็นตาราง', wide: true, body: h('div', null, h('label', { class: 'field' }, 'ชื่อตาราง', nameInput),
         h('p', null, `${data.length.toLocaleString()} แถว · ${header.length} คอลัมน์ · ชนิดข้อมูลเดาจากค่าในไฟล์`), preview),
       actions: [{ label: 'ยกเลิก' }, { label: 'สร้างตาราง', primary: true, onClick: async () => {
         const name = nameInput.value.trim();
@@ -222,8 +216,7 @@
 
   S.pages = S.pages || {};
   S.pages.tables = {
-    init(el) { root = el; S.ws.on((type) => { if (type === 'db') { dataCache = null; if (!root.hidden) render(); } }); },
-    show(route) {
+    init(el) { root = el; S.ws.on((type) => { if (type === 'db') { dataCache = null; if (!root.hidden) render(); } }); }, show(route) {
       const name = route.params[0] ? decodeURIComponent(route.params[0]) : null;
       if (name !== current) { state = { q: '', page: 0, sortCol: null, sortDir: 1 }; sub = 'data'; }
       dataCache = null;

@@ -16,8 +16,7 @@
     const c = h('div', { class: 'container' });
     c.append(h('div', { class: 'page-head' },
       h('div', null, h('h1', null, 'แบบฝึกหัด'), h('p', null, 'เขียน SQL ให้ได้ผลลัพธ์ตามโจทย์ ระบบตรวจโดยเทียบผลลัพธ์กับเฉลยบนฐานข้อมูลใหม่ทุกครั้ง')),
-      h('div', { class: 'stats' },
-        h('div', { class: 'stat' }, h('b', null, `${all.filter(solved).length}/${all.length}`), h('span', null, 'ทำผ่านแล้ว')),
+      h('div', { class: 'stats' }, h('div', { class: 'stat' }, h('b', null, `${all.filter(solved).length}/${all.length}`), h('span', null, 'ทำผ่านแล้ว')),
         ...Object.keys(LEVELS).map((lv) => { const xs = all.filter((e) => e.level === lv); return h('div', { class: 'stat' }, h('b', null, `${xs.filter(solved).length}/${xs.length}`), h('span', null, LEVELS[lv])); }))));
 
     const search = h('input', { class: 'input', placeholder: 'ค้นหาโจทย์…', value: filter.q });
@@ -70,15 +69,12 @@
     });
     const dsBox = h('details', { class: 'dataset-box', open: true }, h('summary', null, `ตารางที่ใช้ — ${ds.name}`));
     dsBox.append(S.renderDataset(ex.dataset, 12));
-    const left = h('div', { class: 'left' },
-      h('a', { class: 'back-link', href: '#/exercises' }, icon('arrowLeft'), 'แบบฝึกหัดทั้งหมด'),
+    const left = h('div', { class: 'left' }, h('a', { class: 'back-link', href: '#/exercises' }, icon('arrowLeft'), 'แบบฝึกหัดทั้งหมด'),
       h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center', marginTop: '14px', flexWrap: 'wrap' } },
         h('span', { class: 'badge ' + ex.level }, LEVELS[ex.level]), h('span', { class: 'chip' }, ex.topic),
-        st.solved ? h('span', { class: 'badge easy' }, '✓ ผ่านแล้ว') : null),
-      h('h1', null, `${idx + 1}. ${ex.title}`),
+        st.solved ? h('span', { class: 'badge easy' }, '✓ ผ่านแล้ว') : null), h('h1', null, `${idx + 1}. ${ex.title}`),
       h('div', { class: 'ex-prompt', html: ex.prompt }),
-      ex.check ? h('p', { class: 'muted small' }, 'ข้อนี้ตรวจจากข้อมูลในตารางหลังโค้ดของคุณทำงาน — ไม่ต้อง SELECT เอง') : null,
-      hintBox, expectedBox, dsBox);
+      ex.check ? h('p', { class: 'muted small' }, 'ข้อนี้ตรวจจากข้อมูลในตารางหลังโค้ดของคุณทำงาน — ไม่ต้อง SELECT เอง') : null, hintBox, expectedBox, dsBox);
 
     const host = h('div', { class: 'ex-editor' });
     const out = h('div', { class: 'ex-out' }, h('div', { class: 'out-placeholder' }, 'กด "รัน" เพื่อลองดูผล หรือ "ส่งคำตอบ" เพื่อตรวจ'));
@@ -110,15 +106,12 @@
       if (ut) out.append(h('div', { class: 'out-label' }, 'ผลลัพธ์ของคุณ'), U.dataGrid(ut.columns, ut.rows), h('div', { style: { height: '14px' } }));
       if (!v.ok && et) out.append(h('div', { class: 'out-label' }, 'ผลลัพธ์ที่ควรได้'), U.dataGrid(et.columns, et.rows));
     };
-    const actions = h('div', { class: 'ex-actions' },
-      h('button', { class: 'btn btn-sm', onclick: run, title: 'Ctrl + Enter' }, icon('play'), 'รัน'),
-      h('button', { class: 'btn btn-sm btn-run', onclick: submit }, icon('check'), 'ส่งคำตอบ'),
-      h('span', { class: 'grow' }),
+    const actions = h('div', { class: 'ex-actions' }, h('button', { class: 'btn btn-sm', onclick: run, title: 'Ctrl + Enter' }, icon('play'), 'รัน'),
+      h('button', { class: 'btn btn-sm btn-run', onclick: submit }, icon('check'), 'ส่งคำตอบ'), h('span', { class: 'grow' }),
       h('button', { class: 'btn btn-sm btn-ghost', onclick: () => { hintBox.hidden = !hintBox.hidden; } }, icon('bulb'), 'คำใบ้'),
       h('button', { class: 'btn btn-sm btn-ghost', onclick: async () => {
         if (await confirmBox('ดูเฉลย', 'ใส่เฉลยลงในตัวแก้ไข? (โค้ดเดิมจะถูกแทนที่)', 'ดูเฉลย')) cm.setValue(ex.solution);
-      } }, icon('eye'), 'เฉลย'),
-      h('button', { class: 'btn btn-sm btn-ghost', title: 'ล้างโค้ด', onclick: async () => {
+      } }, icon('eye'), 'เฉลย'), h('button', { class: 'btn btn-sm btn-ghost', title: 'ล้างโค้ด', onclick: async () => {
         if (await confirmBox('เริ่มใหม่', 'ล้างโค้ดในข้อนี้?', 'ล้างโค้ด', true)) cm.setValue(starter(ex));
       } }, icon('reset')));
 
@@ -150,12 +143,7 @@
   S.pages = S.pages || {};
   S.pages.exercises = {
     init(el) { root = el; },
-    show(route) {
-      const id = route.params[0];
-      const ex = id && S.exercises.find((e) => e.id === id);
-      if (ex) renderDetail(ex); else renderList();
-    },
-    onTheme() { if (cm) cm.refresh(); },
-    _expected: expected,
+    show(route) { const id = route.params[0]; const ex = id && S.exercises.find((e) => e.id === id); if (ex) renderDetail(ex); else renderList(); },
+    onTheme() { if (cm) cm.refresh(); }, _expected: expected,
   };
 })(window.SBAC);

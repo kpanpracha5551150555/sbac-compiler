@@ -5,8 +5,7 @@
   const cfg = S.config || {};
   const listeners = new Set();
 
-  const ERRORS = [
-    [/Invalid login credentials/i, 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'],
+  const ERRORS = [[/Invalid login credentials/i, 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'],
     [/Email not confirmed/i, 'ยังไม่ได้ยืนยันอีเมล — เปิดลิงก์ยืนยันในอีเมลก่อน แล้วค่อยเข้าสู่ระบบ'],
     [/User already registered|already been registered/i, 'อีเมลนี้สมัครไว้แล้ว — ลองเข้าสู่ระบบ หรือกด "ลืมรหัสผ่าน"'],
     [/Password should be at least (\d+)/i, (m) => `รหัสผ่านต้องยาวอย่างน้อย ${m[1]} ตัวอักษร`],
@@ -17,26 +16,17 @@
     [/New password should be different/i, 'รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม'],
     [/project limit reached/i, 'บันทึกได้สูงสุด 200 โปรเจกต์ — ลบโปรเจกต์ที่ไม่ใช้ก่อน'],
     [/Failed to fetch|NetworkError|network/i, 'เชื่อมต่ออินเทอร์เน็ตไม่ได้'],
-    [/JWT expired|invalid JWT|not authenticated/i, 'เซสชันหมดอายุ — เข้าสู่ระบบใหม่อีกครั้ง'],
-  ];
+    [/JWT expired|invalid JWT|not authenticated/i, 'เซสชันหมดอายุ — เข้าสู่ระบบใหม่อีกครั้ง'],];
   function thai(err) {
     const msg = String((err && (err.message || err.error_description)) || err || '');
     for (const [re, th] of ERRORS) { const m = re.exec(msg); if (m) return typeof th === 'function' ? th(m) : th; }
     return msg || 'เกิดข้อผิดพลาด';
   }
-  function check(res) {
-    if (res.error) { const e = new Error(thai(res.error)); e.raw = res.error; throw e; }
-    return res.data;
-  }
+  function check(res) { if (res.error) { const e = new Error(thai(res.error)); e.raw = res.error; throw e; } return res.data; }
   const siteUrl = () => location.origin + location.pathname;
 
   const cloud = {
-    enabled: false,
-    client: null,
-    user: null,
-    status: 'off',
-    lastSaved: null,
-    lastError: null,
+    enabled: false, client: null, user: null, status: 'off', lastSaved: null, lastError: null,
 
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     emit(type, detail) { listeners.forEach((fn) => { try { fn(type, detail); } catch (e) { console.error(e); } }); },
@@ -75,31 +65,23 @@
         if (qs.has('error_description')) U.toast(thai(qs.get('error_description')), 'err');
         history.replaceState(null, '', location.pathname + location.hash);
       }
-    },
-    get loggedIn() { return !!this.user; },
-    get email() { return this.user ? this.user.email : ''; },
+    }, get loggedIn() { return !!this.user; }, get email() { return this.user ? this.user.email : ''; },
 
     async signUp(email, password) {
       const data = check(await this.client.auth.signUp({ email, password, options: { emailRedirectTo: siteUrl() } }));
       return { needsConfirm: !data.session };
-    },
-    async signIn(email, password) { check(await this.client.auth.signInWithPassword({ email, password })); },
+    }, async signIn(email, password) { check(await this.client.auth.signInWithPassword({ email, password })); },
     async signOut() { check(await this.client.auth.signOut()); },
     async resetPassword(email) { check(await this.client.auth.resetPasswordForEmail(email, { redirectTo: siteUrl() })); },
     async updatePassword(password) { check(await this.client.auth.updateUser({ password })); },
 
     async listProjects() {
       return check(await this.client.from('projects').select('id, name, dialect, files, updated_at').order('updated_at', { ascending: false }));
-    },
-    async getProject(id) {
-      return check(await this.client.from('projects').select('*').eq('id', id).single());
-    },
-    async saveProject(p) {
+    }, async getProject(id) { return check(await this.client.from('projects').select('*').eq('id', id).single()); }, async saveProject(p) {
       const row = { name: p.name, dialect: p.dialect, files: p.files };
       this.setStatus('saving');
       try {
-        const res = p.id
-          ? await this.client.from('projects').update(row).eq('id', p.id).select('id, updated_at').maybeSingle()
+        const res = p.id ? await this.client.from('projects').update(row).eq('id', p.id).select('id, updated_at').maybeSingle()
           : await this.client.from('projects').insert(row).select('id, updated_at').single();
         const data = check(res);
         if (!data) {
@@ -110,17 +92,11 @@
         this.setStatus('saved');
         return data;
       } catch (e) { this.setStatus('error', e.message); throw e; }
-    },
-    async renameProject(id, name) { check(await this.client.from('projects').update({ name }).eq('id', id)); },
+    }, async renameProject(id, name) { check(await this.client.from('projects').update({ name }).eq('id', id)); },
     async deleteProject(id) { check(await this.client.from('projects').delete().eq('id', id)); },
 
-    async pullProgress() {
-      const row = check(await this.client.from('progress').select('data').maybeSingle());
-      return row ? row.data : null;
-    },
-    async pushProgress(data) {
-      check(await this.client.from('progress').upsert({ user_id: this.user.id, data }, { onConflict: 'user_id' }));
-    },
+    async pullProgress() { const row = check(await this.client.from('progress').select('data').maybeSingle()); return row ? row.data : null; },
+    async pushProgress(data) { check(await this.client.from('progress').upsert({ user_id: this.user.id, data }, { onConflict: 'user_id' })); },
     queueProgress: U.debounce(function () {
       if (!cloud.loggedIn || cloud.mergingProgress) return;
       cloud.pushProgress(store.progress()).catch((e) => console.warn('progress sync', e));

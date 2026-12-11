@@ -33,15 +33,11 @@ window.SBAC = window.SBAC || {};
     }
   }
 
-  const esc = (s) => String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 
-  function debounce(fn, ms) {
-    let t;
-    return function (...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), ms); };
-  }
+  function debounce(fn, ms) { let t; return function (...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), ms); }; }
 
   const ICONS = {
     play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/>',
@@ -58,29 +54,22 @@ window.SBAC = window.SBAC || {};
     more: '<circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/>',
     template: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M17 13.5v7M13.5 17h7"/>',
     terminal: '<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5"/>',
-    check: '<path d="M4.5 12.5l5 5 10-11" stroke-width="3"/>',
-    checkCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8 5.4-5.6"/>',
-    x: '<path d="M6 6l12 12M18 6L6 18"/>',
-    xCircle: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+    check: '<path d="M4.5 12.5l5 5 10-11" stroke-width="3"/>', checkCircle: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.8 2.8 5.4-5.6"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>', xCircle: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
     refresh: '<path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M5.5 7l1 12.5a2 2 0 0 0 2 1.5h7a2 2 0 0 0 2-1.5l1-12.5M9 7V4.5h6V7"/>',
-    download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/>',
-    upload: '<path d="M12 15.5V4.5M7 9l5-5 5 5M5 19.5h14"/>',
+    download: '<path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/>', upload: '<path d="M12 15.5V4.5M7 9l5-5 5 5M5 19.5h14"/>',
     book: '<path d="M4 5.5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20.5a2 2 0 0 1 2-2h13v2.5H6"/>',
     target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
     bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.6h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
-    arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
-    arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>',
+    arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>', arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>',
     code: '<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5"/>',
     copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
-    reset: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4h4"/>',
-    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>',
+    reset: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4h4"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>',
     home: '<path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/>',
     users: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>',
-    sidebar: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/>',
-    zap: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+    sidebar: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15"/>', zap: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
     shield: '<path d="M12 3.5l7 3v5.5c0 4.2-3 7.4-7 8.5-4-1.1-7-4.3-7-8.5V6.5z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   };
   function icon(name, cls) {
@@ -111,10 +100,8 @@ window.SBAC = window.SBAC || {};
       foot.appendChild(b);
     });
     const m = h('div', { class: 'modal' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true' },
-      h('div', { class: 'modal-head' }, h('span', null, title || ''),
-        h('button', { class: 'icon-btn', 'aria-label': 'ปิด', onclick: close }, icon('x'))),
-      h('div', { class: 'modal-body' }, typeof body === 'string' ? h('div', { html: body }) : body),
-      foot);
+      h('div', { class: 'modal-head' }, h('span', null, title || ''), h('button', { class: 'icon-btn', 'aria-label': 'ปิด', onclick: close }, icon('x'))),
+      h('div', { class: 'modal-body' }, typeof body === 'string' ? h('div', { html: body }) : body), foot);
     overlay.appendChild(m);
     overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close(); });
     document.addEventListener('keydown', onKey);
@@ -127,11 +114,8 @@ window.SBAC = window.SBAC || {};
     return new Promise((resolve) => {
       let done = false;
       modal({
-        title, body: h('div', { html: message }),
-        actions: [
-          { label: 'ยกเลิก', onClick: () => { done = true; resolve(false); } },
-          { label: okLabel || 'ตกลง', primary: !danger, danger: !!danger, onClick: () => { done = true; resolve(true); } },
-        ],
+        title, body: h('div', { html: message }), actions: [{ label: 'ยกเลิก', onClick: () => { done = true; resolve(false); } },
+          { label: okLabel || 'ตกลง', primary: !danger, danger: !!danger, onClick: () => { done = true; resolve(true); } },],
         onClose: () => { if (!done) resolve(false); },
       });
     });
@@ -143,10 +127,7 @@ window.SBAC = window.SBAC || {};
       const submit = () => { done = true; resolve(input.value.trim() || null); };
       const m = modal({
         title, body: h('label', { class: 'field' }, label, input),
-        actions: [
-          { label: 'ยกเลิก', onClick: () => { done = true; resolve(null); } },
-          { label: 'ตกลง', primary: true, onClick: submit },
-        ],
+        actions: [{ label: 'ยกเลิก', onClick: () => { done = true; resolve(null); } }, { label: 'ตกลง', primary: true, onClick: submit },],
         onClose: () => { if (!done) resolve(null); },
       });
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { submit(); m.close(); } });
@@ -159,8 +140,7 @@ window.SBAC = window.SBAC || {};
     items.forEach((it) => {
       if (it === '-') return menu.appendChild(h('hr'));
       menu.appendChild(h('button', {
-        class: it.danger ? 'danger' : '', role: 'menuitem',
-        onclick: () => { closeMenus(); it.onClick(); },
+        class: it.danger ? 'danger' : '', role: 'menuitem', onclick: () => { closeMenus(); it.onClick(); },
       }, it.icon ? icon(it.icon) : null, h('span', null, it.label), it.key ? h('span', { class: 'k' }, it.key) : null));
     });
     document.body.appendChild(menu);
@@ -173,9 +153,7 @@ window.SBAC = window.SBAC || {};
     menu._outside = outside;
     return menu;
   }
-  function closeMenus() {
-    $$('.menu').forEach((m) => { document.removeEventListener('mousedown', m._outside); m.remove(); });
-  }
+  function closeMenus() { $$('.menu').forEach((m) => { document.removeEventListener('mousedown', m._outside); m.remove(); }); }
 
   function fmtValue(v) {
     if (v === null || v === undefined) return { text: 'NULL', cls: 'null' };
@@ -185,10 +163,7 @@ window.SBAC = window.SBAC || {};
       if (v.length > 32) hex += '…';
       return { text: hex, cls: '' };
     }
-    if (typeof v === 'number') {
-      let t = Number.isInteger(v) ? String(v) : String(Math.round(v * 1e6) / 1e6);
-      return { text: t, cls: 'num' };
-    }
+    if (typeof v === 'number') { let t = Number.isInteger(v) ? String(v) : String(Math.round(v * 1e6) / 1e6); return { text: t, cls: 'num' }; }
     return { text: String(v), cls: '' };
   }
 
@@ -210,10 +185,7 @@ window.SBAC = window.SBAC || {};
     const frag = document.createDocumentFragment();
     for (let r = 0; r < Math.min(rows.length, max); r++) {
       const tr = document.createElement('tr');
-      if (opts.rowNumbers) {
-        const td = document.createElement('td');
-        td.className = 'rn'; td.textContent = (opts.rowOffset || 0) + r + 1; tr.appendChild(td);
-      }
+      if (opts.rowNumbers) { const td = document.createElement('td'); td.className = 'rn'; td.textContent = (opts.rowOffset || 0) + r + 1; tr.appendChild(td); }
       const row = rows[r];
       for (let c = 0; c < columns.length; c++) {
         const f = fmtValue(row[c]);
@@ -244,8 +216,7 @@ window.SBAC = window.SBAC || {};
           const tsv = [it.columns.join('\t')].concat(it.rows.map((r) => r.map((v) => fmtValue(v).text).join('\t'))).join('\n');
           copyText(tsv).then(() => toast('คัดลอกผลลัพธ์แล้ว', 'ok'));
         } }, 'คัดลอก');
-        frag.appendChild(h('div', { class: 'result' },
-          h('div', { class: 'result-head' }, h('span', null, label), opts.noCopy ? null : copyBtn),
+        frag.appendChild(h('div', { class: 'result' }, h('div', { class: 'result-head' }, h('span', null, label), opts.noCopy ? null : copyBtn),
           dataGrid(it.columns, it.rows, { rowNumbers: opts.rowNumbers !== false, numeric: it.numeric })));
       } else if (it.kind === 'msg') {
         frag.appendChild(h('div', { class: 'msg ' + (it.tone || '') }, it.text));
@@ -257,8 +228,7 @@ window.SBAC = window.SBAC || {};
   }
 
   function errorBox(it) {
-    const box = h('div', { class: 'err-box' },
-      h('div', { class: 'title' }, it.line ? `ข้อผิดพลาด (บรรทัด ${it.line})` : 'ข้อผิดพลาด'),
+    const box = h('div', { class: 'err-box' }, h('div', { class: 'title' }, it.line ? `ข้อผิดพลาด (บรรทัด ${it.line})` : 'ข้อผิดพลาด'),
       h('div', null, it.message));
     if (it.hint) box.appendChild(h('div', { class: 'hint' }, '💡 ' + it.hint));
     if (it.sql) box.appendChild(h('pre', null, it.sql.length > 400 ? it.sql.slice(0, 400) + '…' : it.sql));
@@ -278,10 +248,7 @@ window.SBAC = window.SBAC || {};
     text = text.replace(/^﻿/, '');
     while (i < text.length) {
       const c = text[i];
-      if (inQ) {
-        if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i += 2; continue; } inQ = false; i++; continue; }
-        cur += c; i++; continue;
-      }
+      if (inQ) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i += 2; continue; } inQ = false; i++; continue; } cur += c; i++; continue; }
       if (c === '"') { inQ = true; i++; continue; }
       if (c === ',') { row.push(cur); cur = ''; i++; continue; }
       if (c === '\r') { i++; continue; }
@@ -354,27 +321,14 @@ window.SBAC = window.SBAC || {};
     opts = opts || {};
     const st = S.store ? S.store.settings() : {};
     const cm = CodeMirror(host, Object.assign({
-      value: opts.value || '',
-      mode: 'text/x-mssql',
-      lineNumbers: true,
-      indentUnit: 4,
-      tabSize: 4,
-      indentWithTabs: false,
-      matchBrackets: true,
-      autoCloseBrackets: true,
-      styleActiveLine: true,
-      lineWrapping: !!st.wrap,
-      extraKeys: {
-        'Ctrl-/': 'toggleComment', 'Cmd-/': 'toggleComment',
-        'Ctrl-Space': 'autocomplete',
+      value: opts.value || '', mode: 'text/x-mssql', lineNumbers: true, indentUnit: 4, tabSize: 4, indentWithTabs: false, matchBrackets: true,
+      autoCloseBrackets: true, styleActiveLine: true, lineWrapping: !!st.wrap, extraKeys: {
+        'Ctrl-/': 'toggleComment', 'Cmd-/': 'toggleComment', 'Ctrl-Space': 'autocomplete',
         Tab: (c) => c.somethingSelected() ? c.indentSelection('add') : c.replaceSelection('    ', 'end'),
-      },
-      hintOptions: { completeSingle: false },
+      }, hintOptions: { completeSingle: false },
     }, opts.cm || {}));
     if (st.fontSize) host.style.setProperty('font-size', st.fontSize + 'px');
-    if (opts.onRun) {
-      cm.addKeyMap({ 'Ctrl-Enter': () => opts.onRun(), 'Cmd-Enter': () => opts.onRun(), F5: () => opts.onRun() });
-    }
+    if (opts.onRun) { cm.addKeyMap({ 'Ctrl-Enter': () => opts.onRun(), 'Cmd-Enter': () => opts.onRun(), F5: () => opts.onRun() }); }
     if (st.autocomplete !== false) {
       cm.on('inputRead', (c, ch) => {
         if (ch.origin !== '+input' || c.state.completionActive) return;
@@ -391,7 +345,6 @@ window.SBAC = window.SBAC || {};
 
   S.util = {
     $, $$, h, esc, uid, debounce, icon, toast, modal, confirmBox, promptBox, popupMenu, closeMenus,
-    fmtValue, dataGrid, renderItems, errorBox, toCSV, parseCSV, downloadText, pickFile, copyText,
-    bytesToB64, b64ToBytes, packShare, unpackShare, codeEditor,
+    fmtValue, dataGrid, renderItems, errorBox, toCSV, parseCSV, downloadText, pickFile, copyText, bytesToB64, b64ToBytes, packShare, unpackShare, codeEditor,
   };
 })(window.SBAC);

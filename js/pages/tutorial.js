@@ -49,12 +49,9 @@
       out.innerHTML = '';
       out.append(U.renderItems(r.items, { noCopy: true }));
     };
-    const box = h('div', { class: 'runner' },
-      h('div', { class: 'runner-head' }, h('span', null, title),
-        h('div', { class: 'btns' },
+    const box = h('div', { class: 'runner' }, h('div', { class: 'runner-head' }, h('span', null, title), h('div', { class: 'btns' },
           h('button', { class: 'btn btn-xs', title: 'เปิดใน Compiler', onclick: () => openInCompiler(cm.getValue(), datasetId) }, icon('code'), h('span', { class: 'lbl-hide-sm' }, 'เปิดใน Compiler')),
-          h('button', { class: 'btn btn-xs btn-run', onclick: runIt }, icon('play'), 'รัน'))),
-      host, out);
+          h('button', { class: 'btn btn-xs btn-run', onclick: runIt }, icon('play'), 'รัน'))), host, out);
     setTimeout(() => { cm = miniEditor(host, code, runIt); }, 0);
     return box;
   }
@@ -68,8 +65,7 @@
     const doneCount = S.lessons.filter((l) => progress.lessons[l.id]).length;
     const lesson = S.lessons[Math.max(0, lessonIndex(currentId))];
 
-    const nav = h('aside', { class: 'lesson-nav' },
-      h('div', { class: 'progress-box' },
+    const nav = h('aside', { class: 'lesson-nav' }, h('div', { class: 'progress-box' },
         h('div', { style: { display: 'flex', justifyContent: 'space-between' } }, h('b', null, 'ความคืบหน้า'), `${doneCount}/${S.lessons.length} บท`),
         h('div', { class: 'progress' }, h('div', { style: { width: (doneCount / S.lessons.length * 100) + '%' } }))));
     S.chapters.forEach((ch) => {
@@ -77,8 +73,7 @@
       if (!ls.length) return;
       nav.append(h('h4', null, ch.title));
       ls.forEach((l) => nav.append(h('a', { class: 'lesson-link' + (l.id === lesson.id ? ' active' : ''), href: '#/tutorial/' + l.id },
-        h('span', { class: 'chk' + (progress.lessons[l.id] ? ' done' : '') }, progress.lessons[l.id] ? icon('check') : null),
-        h('span', null, l.title))));
+        h('span', { class: 'chk' + (progress.lessons[l.id] ? ' done' : '') }, progress.lessons[l.id] ? icon('check') : null), h('span', null, l.title))));
     });
 
     const main = h('div', { class: 'main' });
@@ -107,13 +102,11 @@
     else {
       const done = !!progress.lessons[l.id];
       p.append(h('div', { style: { marginTop: '24px' } }, h('button', {
-        class: 'btn ' + (done ? '' : 'btn-primary'),
-        onclick: () => { store.markLesson(l.id, !done); render(); },
+        class: 'btn ' + (done ? '' : 'btn-primary'), onclick: () => { store.markLesson(l.id, !done); render(); },
       }, icon(done ? 'checkCircle' : 'check'), done ? 'อ่านจบแล้ว (คลิกเพื่อยกเลิก)' : 'ทำเครื่องหมายว่าจบบทนี้')));
     }
     const prev = S.lessons[idx - 1], next = S.lessons[idx + 1];
-    p.append(h('div', { class: 'lesson-pager' },
-      prev ? h('a', { class: 'btn', href: '#/tutorial/' + prev.id }, icon('arrowLeft'), prev.title) : h('span'),
+    p.append(h('div', { class: 'lesson-pager' }, prev ? h('a', { class: 'btn', href: '#/tutorial/' + prev.id }, icon('arrowLeft'), prev.title) : h('span'),
       next ? h('a', { class: 'btn btn-primary', href: '#/tutorial/' + next.id }, next.title, icon('arrowRight')) : h('a', { class: 'btn btn-primary', href: '#/exercises' }, 'ไปทำแบบฝึกหัด', icon('arrowRight'))));
     return p;
   }
@@ -150,16 +143,11 @@
       if (ut) out.append(h('div', { class: 'out-label' }, 'ผลลัพธ์ของคุณ'), U.dataGrid(ut.columns, ut.rows));
       if (!v.ok && et) out.append(h('div', { class: 'out-label', style: { marginTop: '14px' } }, 'ผลลัพธ์ที่ควรได้'), U.dataGrid(et.columns, et.rows));
     };
-    const box = h('div', { class: 'practice' },
-      h('h2', null, '✍️ ลองทำ'),
-      h('p', { html: pr.task }),
-      h('div', { class: 'runner' },
-        h('div', { class: 'runner-head' }, h('span', null, 'คำตอบของคุณ'),
-          h('div', { class: 'btns' },
+    const box = h('div', { class: 'practice' }, h('h2', null, '✍️ ลองทำ'), h('p', { html: pr.task }), h('div', { class: 'runner' },
+        h('div', { class: 'runner-head' }, h('span', null, 'คำตอบของคุณ'), h('div', { class: 'btns' },
             h('button', { class: 'btn btn-xs', onclick: () => { cm.setValue(pr.solution); toast('ใส่เฉลยให้แล้ว ลองรันดู'); } }, icon('bulb'), 'ดูเฉลย'),
             h('button', { class: 'btn btn-xs', onclick: runIt }, icon('play'), 'รัน'),
-            h('button', { class: 'btn btn-xs btn-primary', onclick: check }, icon('check'), 'ตรวจคำตอบ'))),
-        host, out));
+            h('button', { class: 'btn btn-xs btn-primary', onclick: check }, icon('check'), 'ตรวจคำตอบ'))), host, out));
     setTimeout(() => { cm = miniEditor(host, '-- เขียนคำตอบที่นี่ แล้วกด "ตรวจคำตอบ"\n', check); }, 0);
     return box;
   }
@@ -167,13 +155,11 @@
   S.renderDataset = datasetTables;
   S.pages = S.pages || {};
   S.pages.tutorial = {
-    init(el) { root = el; },
-    show(route) {
+    init(el) { root = el; }, show(route) {
       const id = route.params[0] || currentId || S.lessons[0].id;
       if (lessonIndex(id) < 0) { location.hash = '#/tutorial/' + S.lessons[0].id; return; }
       currentId = id;
       render();
-    },
-    onTheme() { editors.forEach((c) => c.refresh()); },
+    }, onTheme() { editors.forEach((c) => c.refresh()); },
   };
 })(window.SBAC);

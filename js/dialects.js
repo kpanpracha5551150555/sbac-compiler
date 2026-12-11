@@ -1,16 +1,11 @@
 (function (S) {
   'use strict';
 
-  const DIALECTS = [
-    { id: 'tsql', label: 'Microsoft SQL Server', short: 'SQL Server (จำลอง)', cmMode: 'text/x-mssql' },
+  const DIALECTS = [{ id: 'tsql', label: 'Microsoft SQL Server', short: 'SQL Server (จำลอง)', cmMode: 'text/x-mssql' },
     { id: 'mssql', label: 'SQL Server (เซิร์ฟเวอร์จริง)', short: 'SQL Server จริง', cmMode: 'text/x-mssql', remote: true },
-    { id: 'mysql', label: 'MySQL', short: 'MySQL', cmMode: 'text/x-mysql' },
-    { id: 'sqlite', label: 'SQLite', short: 'SQLite', cmMode: 'text/x-sqlite' },
-  ];
+    { id: 'mysql', label: 'MySQL', short: 'MySQL', cmMode: 'text/x-mysql' }, { id: 'sqlite', label: 'SQLite', short: 'SQLite', cmMode: 'text/x-sqlite' },];
 
-  class SqlError extends Error {
-    constructor(message, hint) { super(message); this.hint = hint; }
-  }
+  class SqlError extends Error { constructor(message, hint) { super(message); this.hint = hint; } }
 
   const STARTERS = new Set(['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'CREATE', 'DROP', 'ALTER', 'TRUNCATE', 'PRINT',
     'DECLARE', 'USE', 'EXEC', 'EXECUTE', 'WITH', 'SET', 'BEGIN', 'COMMIT', 'ROLLBACK', 'IF', 'MERGE']);
@@ -22,11 +17,7 @@
     const f = st.first, l = st.last;
     if (NO_SPLIT_AFTER.has(l)) return false;
     if (f === 'IF') return !!st.ifBody;
-    if (w === 'SELECT') {
-      if (f === 'INSERT' && !st.sawValues && !st.sawSelect) return false;
-      if (f === 'WITH' && !st.sawSelect) return false;
-      return true;
-    }
+    if (w === 'SELECT') { if (f === 'INSERT' && !st.sawValues && !st.sawSelect) return false; if (f === 'WITH' && !st.sawSelect) return false; return true; }
     if (w === 'SET') return f !== 'UPDATE' && f !== 'MERGE';
     if ((w === 'INSERT' || w === 'UPDATE' || w === 'DELETE') && f === 'WITH' && !st.sawSelect) return false;
     return true;
@@ -40,10 +31,7 @@
     let st;
     const GO_RE = /GO[ \t]*(\d+)?[ \t]*(?:--[^\n]*)?(?=\r?\n|$)/iy;
     const begin = (idx) => { st = { start: idx, line: null, first: null, last: null, sawSelect: false, sawValues: false, ifBody: false }; };
-    const finish = (endIdx, nextStart) => {
-      if (st.line !== null) out.push({ text: code.slice(st.start, endIdx), line: st.line, batch });
-      begin(nextStart);
-    };
+    const finish = (endIdx, nextStart) => { if (st.line !== null) out.push({ text: code.slice(st.start, endIdx), line: st.line, batch }); begin(nextStart); };
     const mark = () => { if (st.line === null) st.line = line; };
     const adv = (to) => { to = Math.min(to, n); for (; i < to; i++) if (code[i] === '\n') line++; };
     begin(0);
@@ -58,12 +46,7 @@
           GO_RE.lastIndex = i;
           const g = GO_RE.exec(code);
           if (g) { finish(i, i + g[0].length); i += g[0].length; batch++; continue; }
-          if (st.line !== null) {
-            const w = /^[A-Za-z_]+/.exec(code.slice(i, i + 12));
-            if (w && shouldSplit(w[0].toUpperCase(), st)) finish(i, i);
-          }
-        }
-      }
+          if (st.line !== null) { const w = /^[A-Za-z_]+/.exec(code.slice(i, i + 12)); if (w && shouldSplit(w[0].toUpperCase(), st)) finish(i, i); } } }
       const d = code[i + 1];
       if ((c === '-' && d === '-') || (mysql && c === '#')) { while (i < n && code[i] !== '\n') i++; continue; }
       if (c === '/' && d === '*') { const e = code.indexOf('*/', i + 2); adv(e < 0 ? n : e + 2); continue; }
@@ -128,10 +111,7 @@
       if (c === '"' || c === '`' || (c === '[' && !mysql)) {
         const close = c === '[' ? ']' : c;
         let j = i + 1, val = '';
-        while (j < n) {
-          if (text[j] === close) { if (text[j + 1] === close) { val += close; j += 2; continue; } break; }
-          val += text[j]; j++;
-        }
+        while (j < n) { if (text[j] === close) { if (text[j + 1] === close) { val += close; j += 2; continue; } break; } val += text[j]; j++; }
         if (j >= n) throw new SqlError(`Unclosed quoted identifier ${c}${val.slice(0, 30)}`);
         ids.push({ name: val, sql: '"' + val.replace(/"/g, '""') + '"' });
         out += '\x02' + (ids.length - 1) + '\x02'; i = j + 1; continue;
@@ -141,38 +121,17 @@
     return { code: out, strs, ids };
   }
   const sqlStr = (s) => "'" + String(s).replace(/'/g, "''") + "'";
-  function unmask(code, m) {
-    return code
-      .replace(/\x01(\d+)\x01/g, (_, k) => sqlStr(m.strs[+k]))
-      .replace(/\x02(\d+)\x02/g, (_, k) => m.ids[+k].sql);
-  }
+  function unmask(code, m) { return code.replace(/\x01(\d+)\x01/g, (_, k) => sqlStr(m.strs[+k])).replace(/\x02(\d+)\x02/g, (_, k) => m.ids[+k].sql); }
   function lit(m, s) { m.strs.push(String(s)); return '\x01' + (m.strs.length - 1) + '\x01'; }
-  function strVal(m, piece) {
-    const x = /^\s*\x01(\d+)\x01\s*$/.exec(piece || '');
-    return x ? m.strs[+x[1]] : null;
-  }
-  function identName(m, piece) {
-    const p = (piece || '').trim();
-    const x = /^\x02(\d+)\x02$/.exec(p);
-    return x ? m.ids[+x[1]].name : p;
-  }
+  function strVal(m, piece) { const x = /^\s*\x01(\d+)\x01\s*$/.exec(piece || ''); return x ? m.strs[+x[1]] : null; }
+  function identName(m, piece) { const p = (piece || '').trim(); const x = /^\x02(\d+)\x02$/.exec(p); return x ? m.ids[+x[1]].name : p; }
 
   function findClose(code, open) {
     let depth = 0;
-    for (let j = open; j < code.length; j++) {
-      if (code[j] === '(') depth++;
-      else if (code[j] === ')') { depth--; if (depth === 0) return j; }
-    }
-    return -1;
-  }
+    for (let j = open; j < code.length; j++) { if (code[j] === '(') depth++; else if (code[j] === ')') { depth--; if (depth === 0) return j; } } return -1; }
   function findOpenBack(code, close) {
     let depth = 0;
-    for (let j = close; j >= 0; j--) {
-      if (code[j] === ')') depth++;
-      else if (code[j] === '(') { depth--; if (depth === 0) return j; }
-    }
-    return -1;
-  }
+    for (let j = close; j >= 0; j--) { if (code[j] === ')') depth++; else if (code[j] === '(') { depth--; if (depth === 0) return j; } } return -1; }
   function splitTop(s, sep) {
     const parts = []; let depth = 0, last = 0;
     for (let j = 0; j < s.length; j++) {
@@ -246,10 +205,7 @@
     if (/^(N?VARCHAR|N?CHAR|N?TEXT|CHAR|VARCHAR|TEXT|STRING)\b/.test(t)) return `CAST(${expr} AS TEXT)`;
     if (/^(BIG|SMALL|TINY)?INT(EGER)?\b|^BIT$|^SIGNED|^UNSIGNED/.test(t)) return `CAST(${expr} AS INTEGER)`;
     const dec = /^(DECIMAL|NUMERIC|MONEY|SMALLMONEY)\s*(?:\(\s*\d+\s*(?:,\s*(\d+)\s*)?\))?/.exec(t);
-    if (dec) {
-      const scale = dec[2] != null ? +dec[2] : (/MONEY/.test(dec[1]) ? 4 : 0);
-      return `ROUND(CAST(${expr} AS REAL), ${scale})`;
-    }
+    if (dec) { const scale = dec[2] != null ? +dec[2] : (/MONEY/.test(dec[1]) ? 4 : 0); return `ROUND(CAST(${expr} AS REAL), ${scale})`; }
     if (/^(FLOAT|REAL|DOUBLE)\b/.test(t)) return `CAST(${expr} AS REAL)`;
     return `CAST(${expr} AS ${type})`;
   }
@@ -257,32 +213,22 @@
   function commonFunctions(code, m, dialect) {
     const tsql = dialect === 'tsql', mysql = dialect === 'mysql';
 
-    code = code
-      .replace(/\b(GETDATE|SYSDATETIME|CURRENT_TIMESTAMP|GETUTCDATE|NOW|SYSDATE|LOCALTIME|LOCALTIMESTAMP)\s*\(\s*\)/ig,
+    code = code.replace(/\b(GETDATE|SYSDATETIME|CURRENT_TIMESTAMP|GETUTCDATE|NOW|SYSDATE|LOCALTIME|LOCALTIMESTAMP)\s*\(\s*\)/ig,
         () => `datetime(${lit(m, 'now')}, ${lit(m, 'localtime')})`)
       .replace(/\b(CURDATE|CURRENT_DATE)\s*\(\s*\)/ig, () => `date(${lit(m, 'now')}, ${lit(m, 'localtime')})`)
       .replace(/\b(CURTIME|CURRENT_TIME)\s*\(\s*\)/ig, () => `time(${lit(m, 'now')}, ${lit(m, 'localtime')})`)
-      .replace(/\b(LEN|CHAR_LENGTH|CHARACTER_LENGTH)\s*\(/ig, 'LENGTH(')
-      .replace(/\bISNULL\s*\(/ig, 'IFNULL(')
-      .replace(/\bSUBSTRING\s*\(/ig, 'SUBSTR(')
-      .replace(/\bSTRING_AGG\s*\(/ig, 'GROUP_CONCAT(')
-      .replace(/\bTRY_CAST\s*\(/ig, 'CAST(')
-      .replace(/\bTRY_CONVERT\s*\(/ig, 'CONVERT(')
+      .replace(/\b(LEN|CHAR_LENGTH|CHARACTER_LENGTH)\s*\(/ig, 'LENGTH(').replace(/\bISNULL\s*\(/ig, 'IFNULL(').replace(/\bSUBSTRING\s*\(/ig, 'SUBSTR(')
+      .replace(/\bSTRING_AGG\s*\(/ig, 'GROUP_CONCAT(').replace(/\bTRY_CAST\s*\(/ig, 'CAST(').replace(/\bTRY_CONVERT\s*\(/ig, 'CONVERT(')
       .replace(/\bSCOPE_IDENTITY\s*\(\s*\)|@@IDENTITY|\bLAST_INSERT_ID\s*\(\s*\)/ig, 'last_insert_rowid()')
       .replace(/@@ROWCOUNT|\bROW_COUNT\s*\(\s*\)/ig, 'changes()')
       .replace(/@@VERSION|\bVERSION\s*\(\s*\)/ig, () => `(${lit(m, 'SBAC Compiler · SQLite ')} || sqlite_version() || ${lit(m, ' · ' + (tsql ? 'T-SQL' : mysql ? 'MySQL' : 'SQLite') + ' mode')})`)
-      .replace(/\bWITHIN\s+GROUP\s*\(\s*ORDER\s+BY[^)]*\)/ig, '')
-      .replace(/\bFORMAT\s*\(/ig, tsql ? 'SBAC_FORMAT(' : 'FORMAT(')
+      .replace(/\bWITHIN\s+GROUP\s*\(\s*ORDER\s+BY[^)]*\)/ig, '').replace(/\bFORMAT\s*\(/ig, tsql ? 'SBAC_FORMAT(' : 'FORMAT(')
       .replace(/\bCOLLATE\s+(\w+)/ig, (all, name) => /^(NOCASE|BINARY|RTRIM)$/i.test(name) ? all : (/(_|^)ci(_|$)/i.test(name) ? 'COLLATE NOCASE' : 'COLLATE BINARY'));
 
     if (mysql) {
-      code = code
-        .replace(/\bLOCATE\s*\(/ig, 'SBAC_LOCATE(')
-        .replace(/\bGROUP_CONCAT\s*\(([^()]*?)\s+SEPARATOR\s+(\x01\d+\x01)\s*\)/ig, 'GROUP_CONCAT($1, $2)')
-        .replace(/\bRAND\s*\(\s*\)/ig, '(ABS(RANDOM()) / 9223372036854775807.0)')
-        .replace(/\bTRUNCATE\s*\(/ig, 'SBAC_TRUNCATE(');
-      code = rewriteCall(code, 'DATEDIFF', (n, a) => a.length === 2
-        ? `CAST(julianday(date(${a[0]})) - julianday(date(${a[1]})) AS INTEGER)` : null);
+      code = code.replace(/\bLOCATE\s*\(/ig, 'SBAC_LOCATE(').replace(/\bGROUP_CONCAT\s*\(([^()]*?)\s+SEPARATOR\s+(\x01\d+\x01)\s*\)/ig, 'GROUP_CONCAT($1, $2)')
+        .replace(/\bRAND\s*\(\s*\)/ig, '(ABS(RANDOM()) / 9223372036854775807.0)').replace(/\bTRUNCATE\s*\(/ig, 'SBAC_TRUNCATE(');
+      code = rewriteCall(code, 'DATEDIFF', (n, a) => a.length === 2 ? `CAST(julianday(date(${a[0]})) - julianday(date(${a[1]})) AS INTEGER)` : null);
       code = rewriteCall(code, 'DATE_FORMAT', (n, a) => {
         const fmt = strVal(m, a[1]);
         if (fmt == null) return null;
@@ -383,12 +329,7 @@
         if (fn === 'CAST' || fn === 'CONVERT') return /\b(N?VARCHAR|N?CHAR|N?TEXT|TEXT)\b/i.test(code.slice(o, j));
         return false;
       }
-      if (/\w/.test(c)) {
-        let b = j; while (b >= 0 && /\w/.test(code[b])) b--;
-        return isText(code.slice(b + 1, j + 1));
-      }
-      return false;
-    };
+      if (/\w/.test(c)) { let b = j; while (b >= 0 && /\w/.test(code[b])) b--; return isText(code.slice(b + 1, j + 1)); } return false; };
     const rightStringy = (k) => {
       let j = k + 1;
       while (j < code.length && /\s/.test(code[j])) j++;
@@ -474,12 +415,8 @@
         out.push(`${nameM[1]}${nameM[2]} INTEGER NOT NULL`);
         return;
       }
-      x = x.replace(/\bFOREIGN\s+KEY\s+REFERENCES\b/ig, 'REFERENCES')
-        .replace(/\bUNSIGNED\b|\bZEROFILL\b/ig, '')
-        .replace(/\bENUM\s*\([^)]*\)/ig, 'TEXT')
-        .replace(/\bON\s+UPDATE\s+CURRENT_TIMESTAMP\b/ig, '')
-        .replace(/\bCOMMENT\s+\x01\d+\x01/ig, '')
-        .replace(/\b(CHARACTER\s+SET|CHARSET)\s+\w+/ig, '')
+      x = x.replace(/\bFOREIGN\s+KEY\s+REFERENCES\b/ig, 'REFERENCES').replace(/\bUNSIGNED\b|\bZEROFILL\b/ig, '').replace(/\bENUM\s*\([^)]*\)/ig, 'TEXT')
+        .replace(/\bON\s+UPDATE\s+CURRENT_TIMESTAMP\b/ig, '').replace(/\bCOMMENT\s+\x01\d+\x01/ig, '').replace(/\b(CHARACTER\s+SET|CHARSET)\s+\w+/ig, '')
         .replace(/\bDEFAULT\s+([A-Za-z_]\w*\s*\((?:[^()]|\([^()]*\))*\))/ig, 'DEFAULT ($1)');
       if (dialect !== 'sqlite' && !/\bCOLLATE\b/i.test(x)) {
         x = x.replace(/^(\s*(?:\x02\d+\x02|[\w#$]+)\s+(?:N?VARCHAR2?|N?CHAR|NTEXT|TEXT|TINYTEXT|MEDIUMTEXT|LONGTEXT|CHARACTER(?:\s+VARYING)?)\b(?:\s*\(\s*\d+\s*\))?)/i, '$1 COLLATE NOCASE');
@@ -589,14 +526,10 @@
 
     code = code
       .replace(/(^|[^\w])#(#?\w+)/g, (all, pre, name) => { m.ids.push({ name: '#' + name, sql: `"#${name}"` }); return pre + '\x02' + (m.ids.length - 1) + '\x02'; })
-      .replace(/\bdbo\s*\.\s*/ig, '')
-      .replace(/\bINFORMATION_SCHEMA\s*\.\s*TABLES\b/ig, INFO_TABLES)
-      .replace(/\bINFORMATION_SCHEMA\s*\.\s*COLUMNS\b/ig, INFO_COLUMNS)
-      .replace(/\b(N?VARCHAR|VARBINARY)\s*\(\s*MAX\s*\)/ig, '$1')
-      .replace(/^TRUNCATE\s+TABLE\s+/i, 'DELETE FROM ')
-      .replace(/^INSERT\s+IGNORE\s+INTO\b/i, 'INSERT OR IGNORE INTO')
-      .replace(/^INSERT\s+(?!INTO\b|OR\b)/i, 'INSERT INTO ')
-      .replace(/^DELETE\s+(?!FROM\b|TOP\b)/i, 'DELETE FROM ');
+      .replace(/\bdbo\s*\.\s*/ig, '').replace(/\bINFORMATION_SCHEMA\s*\.\s*TABLES\b/ig, INFO_TABLES)
+      .replace(/\bINFORMATION_SCHEMA\s*\.\s*COLUMNS\b/ig, INFO_COLUMNS).replace(/\b(N?VARCHAR|VARBINARY)\s*\(\s*MAX\s*\)/ig, '$1')
+      .replace(/^TRUNCATE\s+TABLE\s+/i, 'DELETE FROM ').replace(/^INSERT\s+IGNORE\s+INTO\b/i, 'INSERT OR IGNORE INTO')
+      .replace(/^INSERT\s+(?!INTO\b|OR\b)/i, 'INSERT INTO ').replace(/^DELETE\s+(?!FROM\b|TOP\b)/i, 'DELETE FROM ');
     code = code.replace(/\x02(\d+)\x02\s*\.\s*(?=\x02|\w)/g, (all, k) => (m.ids[+k].name.toLowerCase() === 'dbo' ? '' : all));
 
     code = substituteVars(code.replace(/@@(\w+)/g, '\x03$1'), m, ctx, dialect).replace(/\x03(\w+)/g, '@@$1');
@@ -606,18 +539,14 @@
 
     if (tsql) {
       code = rewriteTop(code);
-      code = code
-        .replace(/\bOFFSET\s+(\S+)\s+ROWS?\s+FETCH\s+(?:NEXT|FIRST)\s+(\S+)\s+ROWS?\s+ONLY\b/ig, 'LIMIT $2 OFFSET $1')
-        .replace(/\bOFFSET\s+(\S+)\s+ROWS?\b/ig, 'LIMIT -1 OFFSET $1')
-        .replace(/\bWITH\s*\(\s*NOLOCK\s*\)/ig, '');
+      code = code.replace(/\bOFFSET\s+(\S+)\s+ROWS?\s+FETCH\s+(?:NEXT|FIRST)\s+(\S+)\s+ROWS?\s+ONLY\b/ig, 'LIMIT $2 OFFSET $1')
+        .replace(/\bOFFSET\s+(\S+)\s+ROWS?\b/ig, 'LIMIT -1 OFFSET $1').replace(/\bWITH\s*\(\s*NOLOCK\s*\)/ig, '');
       const into = /^(SELECT\b[\s\S]*?)\bINTO\s+(\x02\d+\x02|[\w.]+)\s+(FROM\b[\s\S]*)$/i.exec(code);
       if (into && !/\bINSERT\b/i.test(into[1])) code = `CREATE TABLE ${into[2]} AS ${into[1]} ${into[3]}`;
     }
 
     code = code.replace(/^CREATE\s+TABLE\s+(?=\x02(\d+)\x02)/i, (all, k) => (m.ids[+k].name.startsWith('#') ? 'CREATE TEMP TABLE ' : all));
-    if (/^CREATE\s+(TEMP(ORARY)?\s+)?TABLE\b/i.test(code) && !/^CREATE[\s\S]*?\bAS\s+SELECT\b/i.test(code)) {
-      code = rewriteCreateTable(code, m, dialect);
-    }
+    if (/^CREATE\s+(TEMP(ORARY)?\s+)?TABLE\b/i.test(code) && !/^CREATE[\s\S]*?\bAS\s+SELECT\b/i.test(code)) { code = rewriteCreateTable(code, m, dialect); }
 
     const alt = /^(ALTER\s+TABLE\s+\S+\s+)ADD\s+(?!CONSTRAINT|PRIMARY|FOREIGN|UNIQUE|CHECK)([\s\S]+)$/i.exec(code);
     if (alt) {

@@ -5,16 +5,9 @@ const path = require('path');
 const sql = require('msnodesqlv8');
 
 const CFG = {
-  port: +(process.env.PORT || 5199),
-  host: process.env.HOST || '127.0.0.1',
-  server: process.env.SBAC_SQL_SERVER || '(local)',
-  driver: process.env.SBAC_ODBC_DRIVER || '',
-  timeoutSec: +(process.env.SBAC_TIMEOUT || 10),
-  maxRows: +(process.env.SBAC_MAX_ROWS || 2000),
-  maxCode: 200 * 1024,
-  maxDbMB: +(process.env.SBAC_MAX_DB_MB || 64),
-  idleMinutes: +(process.env.SBAC_IDLE_MINUTES || 120),
-  maxSessions: +(process.env.SBAC_MAX_SESSIONS || 200),
+  port: +(process.env.PORT || 5199), host: process.env.HOST || '127.0.0.1', server: process.env.SBAC_SQL_SERVER || '(local)',
+  driver: process.env.SBAC_ODBC_DRIVER || '', timeoutSec: +(process.env.SBAC_TIMEOUT || 10), maxRows: +(process.env.SBAC_MAX_ROWS || 2000), maxCode: 200 * 1024,
+  maxDbMB: +(process.env.SBAC_MAX_DB_MB || 64), idleMinutes: +(process.env.SBAC_IDLE_MINUTES || 120), maxSessions: +(process.env.SBAC_MAX_SESSIONS || 200),
   runsPerMinute: +(process.env.SBAC_RUNS_PER_MINUTE || 60),
   origins: (process.env.SBAC_ALLOWED_ORIGINS || 'https://kpanpracha5551150555.github.io').split(',').map((s) => s.trim()).filter(Boolean),
   staticRoot: path.resolve(__dirname, '..'),
@@ -28,9 +21,7 @@ function open(db) {
   return new Promise((resolve, reject) => sql.open({ conn_str: connStr(db), conn_timeout: 5 }, (err, conn) => (err ? reject(err) : resolve(conn))));
 }
 function close(conn) { return new Promise((resolve) => { try { conn.close(() => resolve()); } catch (e) { resolve(); } }); }
-function query(conn, q, params) {
-  return new Promise((resolve, reject) => conn.query(q, params || [], (err, rows) => (err ? reject(err) : resolve(rows))));
-}
+function query(conn, q, params) { return new Promise((resolve, reject) => conn.query(q, params || [], (err, rows) => (err ? reject(err) : resolve(rows)))); }
 async function detectDriver() {
   if (CFG.driver) return;
   for (const d of ['ODBC Driver 18 for SQL Server', 'ODBC Driver 17 for SQL Server', 'SQL Server']) {
@@ -216,10 +207,7 @@ async function runCode(id, code) {
     }
   } finally {
     if (!broken && cookie) {
-      try {
-        await query(conn, `IF @@TRANCOUNT > 0 ROLLBACK; REVERT WITH COOKIE = 0x${Buffer.from(cookie).toString('hex')};`);
-      } catch (e) { broken = true; }
-    }
+      try { await query(conn, `IF @@TRANCOUNT > 0 ROLLBACK; REVERT WITH COOKIE = 0x${Buffer.from(cookie).toString('hex')};`); } catch (e) { broken = true; } }
     if (broken) close(conn); else await close(conn);
   }
   items.forEach((it) => { if (it.rows) it.rows.forEach((r) => { delete r._partial; }); });
@@ -259,9 +247,7 @@ async function schema(id) {
         return t + (col.is_identity ? ' identity' : '');
       };
       return objs.map((o) => ({
-        name: o.sch === 'dbo' ? o.name : `${o.sch}.${o.name}`,
-        type: o.type.trim() === 'V' ? 'view' : 'table',
-        sql: o.def || null,
+        name: o.sch === 'dbo' ? o.name : `${o.sch}.${o.name}`, type: o.type.trim() === 'V' ? 'view' : 'table', sql: o.def || null,
         rowCount: o.row_count == null ? null : Number(o.row_count),
         columns: cols.filter((x) => x.object_id === o.object_id).map((x) => ({ name: x.name, type: typeText(x), notnull: !x.is_nullable, pk: !!x.pk, dflt: x.dflt })),
         fks: fks.filter((f) => f.object_id === o.object_id).map((f) => ({ from: f.from, table: f.table, to: f.to })),
@@ -363,11 +349,7 @@ const server = http.createServer(async (req, res) => {
       log('run', body.session.slice(0, 6), r.ok ? 'ok' : 'error', r.ms + 'ms');
       return send(res, 200, r, origin);
     }
-    if (url.pathname === '/api/reset') {
-      await dropDb(body.session);
-      await ensureDb(body.session);
-      return send(res, 200, { ok: true, schema: [] }, origin);
-    }
+    if (url.pathname === '/api/reset') { await dropDb(body.session); await ensureDb(body.session); return send(res, 200, { ok: true, schema: [] }, origin); }
     if (url.pathname === '/api/schema') return send(res, 200, { ok: true, schema: await schema(body.session) }, origin);
     if (url.pathname === '/api/table') return send(res, 200, Object.assign({ ok: true }, await tableData(body.session, String(body.name || ''), body.limit)), origin);
     return send(res, 404, { ok: false, error: 'not found' }, origin);
@@ -381,9 +363,7 @@ const server = http.createServer(async (req, res) => {
   await detectDriver();
   try { await adoptExisting(); } catch (e) { log('warning: cannot reach SQL Server yet —', cleanMsg(e.message)); }
   setInterval(() => cleanupIdle().catch(() => {}), 10 * 60000).unref();
-  server.listen(CFG.port, CFG.host, () => {
-    log(`SBAC Compiler server: http://localhost:${CFG.port}  (SQL Server: ${CFG.server}, driver: ${CFG.driver})`);
-  });
+  server.listen(CFG.port, CFG.host, () => { log(`SBAC Compiler server: http://localhost:${CFG.port}  (SQL Server: ${CFG.server}, driver: ${CFG.driver})`); });
 })();
 
 module.exports = { splitBatches };

@@ -5,12 +5,7 @@
   const MAX_ROWS = 2000;
   let SQL = null, initP = null;
 
-  function init() {
-    if (!initP) {
-      initP = initSqlJs({ locateFile: (f) => SQLJS_BASE + f }).then((s) => { SQL = s; return s; });
-    }
-    return initP;
-  }
+  function init() { if (!initP) { initP = initSqlJs({ locateFile: (f) => SQLJS_BASE + f }).then((s) => { SQL = s; return s; }); } return initP; }
 
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -37,10 +32,7 @@
       if (k === 'P') return fmtNumber(n * 100, d, true) + '%';
       if (k === 'D') return String(Math.trunc(n)).padStart(d, '0');
     }
-    if (/^[#0,.]+$/.test(f)) {
-      const dec = f.includes('.') ? f.split('.')[1].length : 0;
-      return fmtNumber(Number(v), dec, f.includes(','));
-    }
+    if (/^[#0,.]+$/.test(f)) { const dec = f.includes('.') ? f.split('.')[1].length : 0; return fmtNumber(Number(v), dec, f.includes(',')); }
     const dt = parseDate(v);
     if (!dt) return String(v);
     const p2 = (x) => String(x).padStart(2, '0');
@@ -54,49 +46,28 @@
   const n1 = (fn) => (x) => (x == null ? null : fn(Number(x)));
   const FUNCS = {
     SBAC_MONTHNAME: (d) => { const x = parseDate(d); return x ? MONTHS[x.getMonth()] : null; },
-    SBAC_DAYNAME: (d) => { const x = parseDate(d); return x ? DAYS[x.getDay()] : null; },
-    SBAC_FORMAT: (v, f) => format(v, f),
+    SBAC_DAYNAME: (d) => { const x = parseDate(d); return x ? DAYS[x.getDay()] : null; }, SBAC_FORMAT: (v, f) => format(v, f),
     SBAC_LOCATE: (sub, s) => (s == null || sub == null ? null : String(s).indexOf(String(sub)) + 1),
     SBAC_TRUNCATE: (x, d) => (x == null ? null : Math.trunc(Number(x) * Math.pow(10, d || 0)) / Math.pow(10, d || 0)),
-    CEILING: n1(Math.ceil), CEIL: n1(Math.ceil), FLOOR: n1(Math.floor), SQRT: n1(Math.sqrt), EXP: n1(Math.exp),
-    SIGN: n1(Math.sign), LOG10: n1(Math.log10),
+    CEILING: n1(Math.ceil), CEIL: n1(Math.ceil), FLOOR: n1(Math.floor), SQRT: n1(Math.sqrt), EXP: n1(Math.exp), SIGN: n1(Math.sign), LOG10: n1(Math.log10),
     POWER: (x, y) => (x == null || y == null ? null : Math.pow(Number(x), Number(y))),
-    POW: (x, y) => (x == null || y == null ? null : Math.pow(Number(x), Number(y))),
-    PI: () => Math.PI,
+    POW: (x, y) => (x == null || y == null ? null : Math.pow(Number(x), Number(y))), PI: () => Math.PI,
     REPLICATE: (s, n) => (s == null || n == null ? null : String(s).repeat(Math.max(0, n | 0))),
-    REPEAT: (s, n) => (s == null || n == null ? null : String(s).repeat(Math.max(0, n | 0))),
-    SPACE: (n) => (n == null ? null : ' '.repeat(Math.max(0, n | 0))),
+    REPEAT: (s, n) => (s == null || n == null ? null : String(s).repeat(Math.max(0, n | 0))), SPACE: (n) => (n == null ? null : ' '.repeat(Math.max(0, n | 0))),
     REVERSE: (s) => (s == null ? null : Array.from(String(s)).reverse().join('')),
     NEWID: () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).toUpperCase(),
     UUID: () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)),
   };
-  function registerFunctions(db) {
-    for (const name in FUNCS) db.create_function(name, FUNCS[name]);
-    db.run('PRAGMA foreign_keys = ON');
-  }
+  function registerFunctions(db) { for (const name in FUNCS) db.create_function(name, FUNCS[name]); db.run('PRAGMA foreign_keys = ON'); }
 
-  function createDb(bytes) {
-    const db = bytes ? new SQL.Database(bytes) : new SQL.Database();
-    registerFunctions(db);
-    return db;
-  }
-  function exportDb(db) {
-    const bytes = db.export();
-    registerFunctions(db);
-    return bytes;
-  }
+  function createDb(bytes) { const db = bytes ? new SQL.Database(bytes) : new SQL.Database(); registerFunctions(db); return db; }
+  function exportDb(db) { const bytes = db.export(); registerFunctions(db); return bytes; }
 
   const qi = (name) => '"' + String(name).replace(/"/g, '""') + '"';
   function all(db, sql, params) {
     const st = db.prepare(sql);
     const rows = [];
-    try {
-      if (params) st.bind(params);
-      while (st.step()) rows.push(st.getAsObject());
-    } finally { st.free(); }
-    return rows;
-  }
-  function schema(db) {
+    try { if (params) st.bind(params); while (st.step()) rows.push(st.getAsObject()); } finally { st.free(); } return rows; } function schema(db) {
     const objs = all(db, "SELECT name, type, sql FROM sqlite_master WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY CASE type WHEN 'table' THEN 0 ELSE 1 END, rowid");
     return objs.map((o) => {
       const columns = all(db, `PRAGMA table_info(${qi(o.name)})`).map((c) => ({
@@ -119,23 +90,13 @@
     } catch (e) {  }
     return set;
   }
-  function hintTables(db) {
-    const t = {};
-    try { schema(db).forEach((s) => { t[s.name] = s.columns.map((c) => c.name); }); } catch (e) {  }
-    return t;
-  }
+  function hintTables(db) { const t = {}; try { schema(db).forEach((s) => { t[s.name] = s.columns.map((c) => c.name); }); } catch (e) {  } return t; }
   function tableData(db, name, opts) {
     opts = opts || {};
     let sql = `SELECT * FROM ${qi(name)}`;
     if (opts.limit) sql += ` LIMIT ${opts.limit | 0} OFFSET ${opts.offset | 0}`;
     const st = db.prepare(sql);
-    try {
-      const columns = st.getColumnNames();
-      const rows = [];
-      while (st.step()) rows.push(st.get());
-      return { columns, rows };
-    } finally { st.free(); }
-  }
+    try { const columns = st.getColumnNames(); const rows = []; while (st.step()) rows.push(st.get()); return { columns, rows }; } finally { st.free(); } }
 
   function hintFor(msg) {
     let m;
@@ -160,17 +121,8 @@
     const t = type.toUpperCase();
     if (/^(BIG|SMALL|TINY)?INT/.test(t) || t === 'BIT') { const n = Number(v); return Number.isFinite(n) ? Math.trunc(n) : v; }
     if (/^(DECIMAL|NUMERIC|FLOAT|REAL|MONEY)/.test(t)) { const n = Number(v); return Number.isFinite(n) ? n : v; }
-    if (/CHAR|TEXT/.test(t)) {
-      const s = String(v);
-      const len = /\(\s*(\d+)\s*\)/.exec(t);
-      return len ? s.slice(0, +len[1]) : s;
-    }
-    return v;
-  }
-  function firstSql(tr) {
-    if (tr.kind !== 'sql' || !tr.sqls.length) throw new D.SqlError('Incorrect syntax.');
-    return tr.sqls[0];
-  }
+    if (/CHAR|TEXT/.test(t)) { const s = String(v); const len = /\(\s*(\d+)\s*\)/.exec(t); return len ? s.slice(0, +len[1]) : s; } return v; }
+  function firstSql(tr) { if (tr.kind !== 'sql' || !tr.sqls.length) throw new D.SqlError('Incorrect syntax.'); return tr.sqls[0]; }
   function evalScalar(db, expr, dialect, ctx) {
     const sql = firstSql(D.translate('SELECT ' + expr, dialect, ctx));
     const st = db.prepare(sql);
@@ -184,10 +136,7 @@
       if (cols.length) {
         const rows = [];
         let truncated = false;
-        while (st.step()) {
-          if (rows.length >= MAX_ROWS) { truncated = true; break; }
-          rows.push(st.get());
-        }
+        while (st.step()) { if (rows.length >= MAX_ROWS) { truncated = true; break; } rows.push(st.get()); }
         items.push({ kind: 'table', columns: cols, rows, truncated });
       } else {
         st.step();
@@ -200,14 +149,11 @@
   }
   function runTranslated(db, tr, dialect, ctx, items) {
     switch (tr.kind) {
-      case 'noop':
-        if (tr.message) items.push({ kind: 'msg', text: tr.message, tone: 'muted' });
+      case 'noop': if (tr.message) items.push({ kind: 'msg', text: tr.message, tone: 'muted' });
         return;
-      case 'setopt':
-        ctx.nocount = tr.nocount;
+      case 'setopt': ctx.nocount = tr.nocount;
         return;
-      case 'declare':
-        tr.vars.forEach((v) => {
+      case 'declare': tr.vars.forEach((v) => {
           const key = v.name.toLowerCase();
           ctx.types.set(key, v.type);
           ctx.vars.set(key, v.expr != null ? coerce(evalScalar(db, v.expr, dialect, ctx), v.type) : null);
@@ -219,11 +165,7 @@
         ctx.vars.set(key, coerce(evalScalar(db, tr.expr, dialect, ctx), ctx.types.get(key)));
         return;
       }
-      case 'print': {
-        const v = evalScalar(db, tr.expr, dialect, ctx);
-        items.push({ kind: 'msg', text: v == null ? '' : String(v), tone: 'print' });
-        return;
-      }
+      case 'print': { const v = evalScalar(db, tr.expr, dialect, ctx); items.push({ kind: 'msg', text: v == null ? '' : String(v), tone: 'print' }); return; }
       case 'selectAssign': {
         const key = tr.name.toLowerCase();
         if (dialect === 'tsql' && !ctx.vars.has(key)) throw new D.SqlError(`Must declare the scalar variable "@${tr.name}".`);
@@ -231,8 +173,7 @@
         try { while (st.step()) ctx.vars.set(key, coerce(st.get()[0], ctx.types.get(key))); } finally { st.free(); }
         return;
       }
-      default:
-        tr.sqls.forEach((sql) => runSql(db, sql, ctx, items));
+      default: tr.sqls.forEach((sql) => runSql(db, sql, ctx, items));
     }
   }
 
@@ -274,23 +215,12 @@
     if (!dsCache[id]) {
       const ds = S.datasets[id];
       const db = createDb();
-      if (ds) {
-        const r = execute(db, ds.sql, 'tsql');
-        if (!r.ok) console.error('dataset failed', id, r.items);
-      }
-      dsCache[id] = db.export();
-      db.close();
-    }
+      if (ds) { const r = execute(db, ds.sql, 'tsql'); if (!r.ok) console.error('dataset failed', id, r.items); } dsCache[id] = db.export(); db.close(); }
     return createDb(dsCache[id]);
   }
   function runIsolated(datasetId, code, dialect, checkSql) {
     const db = datasetDb(datasetId);
-    try {
-      const r = execute(db, code, dialect || 'tsql');
-      if (checkSql && r.ok) r.check = execute(db, checkSql, 'tsql');
-      return r;
-    } finally { db.close(); }
-  }
+    try { const r = execute(db, code, dialect || 'tsql'); if (checkSql && r.ok) r.check = execute(db, checkSql, 'tsql'); return r; } finally { db.close(); } }
   const setupCache = new Map();
   function runWithSetup(setupSql, code, dialect, checkSql) {
     let bytes = setupCache.get(setupSql);
@@ -304,12 +234,7 @@
       setupCache.set(setupSql, bytes);
     }
     const db = createDb(bytes);
-    try {
-      const r = execute(db, code, dialect || 'tsql');
-      if (checkSql && r.ok) r.check = execute(db, checkSql, 'tsql');
-      return r;
-    } finally { db.close(); }
-  }
+    try { const r = execute(db, code, dialect || 'tsql'); if (checkSql && r.ok) r.check = execute(db, checkSql, 'tsql'); return r; } finally { db.close(); } }
   const lastTable = (r) => (r ? [...r.items].reverse().find((i) => i.kind === 'table') || null : null);
 
   function norm(v) {

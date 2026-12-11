@@ -43,9 +43,7 @@
     b.append(U.icon(isDark() ? 'sun' : 'moon'), U.h('span', { class: 'ab-label' }, isDark() ? 'สว่าง' : 'มืด'));
     b.title = isDark() ? 'เปลี่ยนเป็นธีมสว่าง' : 'เปลี่ยนเป็นธีมมืด';
   }
-  function paintNavIcons() {
-    U.$$('.activitybar [data-icon]').forEach((a) => a.prepend(U.icon(a.dataset.icon)));
-  }
+  function paintNavIcons() { U.$$('.activitybar [data-icon]').forEach((a) => a.prepend(U.icon(a.dataset.icon))); }
   function toggleTheme() {
     const next = isDark() ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);

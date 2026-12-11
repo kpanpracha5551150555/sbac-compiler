@@ -13,13 +13,9 @@
     if (st.outW) els.ide.style.setProperty('--out-w', st.outW + 'px');
 
     const toolBtn = (id, ic, title) => h('button', { title, 'aria-label': title, dataset: { panel: id }, onclick: () => toggleSide(id, true) }, icon(ic));
-    els.sideTabs = h('div', { class: 'side-tabs', role: 'tablist' },
-      toolBtn('files', 'files', 'Explorer — ไฟล์และโปรเจกต์'),
-      toolBtn('search', 'search', 'ค้นหา / แทนที่ (Ctrl + F)'),
-      toolBtn('db', 'db', 'ฐานข้อมูล — ตารางและคอลัมน์'),
-      toolBtn('snippets', 'code', 'โค้ดสำเร็จรูป'),
-      toolBtn('history', 'history', 'ประวัติการรัน'),
-      toolBtn('settings', 'settings', 'ตั้งค่า'));
+    els.sideTabs = h('div', { class: 'side-tabs', role: 'tablist' }, toolBtn('files', 'files', 'Explorer — ไฟล์และโปรเจกต์'),
+      toolBtn('search', 'search', 'ค้นหา / แทนที่ (Ctrl + F)'), toolBtn('db', 'db', 'ฐานข้อมูล — ตารางและคอลัมน์'),
+      toolBtn('snippets', 'code', 'โค้ดสำเร็จรูป'), toolBtn('history', 'history', 'ประวัติการรัน'), toolBtn('settings', 'settings', 'ตั้งค่า'));
     els.side = h('div', { class: 'side' });
 
     els.tabs = h('div', { class: 'tabs', role: 'tablist' });
@@ -34,12 +30,8 @@
     els.outTabIO = h('button', { class: 'out-tab active', onclick: () => setOutTab('io') }, icon('terminal'), 'I/O');
     els.outTabDB = h('button', { class: 'out-tab', onclick: () => setOutTab('db') }, icon('table'), 'ตาราง');
     els.modePill = h('button', { class: 'mode-pill', title: 'สลับโหมดการรัน', onclick: toggleRunMode });
-    const out = h('div', { class: 'out' },
-      h('div', { class: 'out-tabs' }, els.outTabIO, els.outTabDB,
-        h('div', { class: 'out-tools' },
-          els.modePill,
-          h('button', { class: 'icon-btn', title: 'ล้างผลลัพธ์', onclick: () => { lastOut = null; renderOut(); } }, icon('trash')))),
-      els.outBody);
+    const out = h('div', { class: 'out' }, h('div', { class: 'out-tabs' }, els.outTabIO, els.outTabDB, h('div', { class: 'out-tools' }, els.modePill,
+          h('button', { class: 'icon-btn', title: 'ล้างผลลัพธ์', onclick: () => { lastOut = null; renderOut(); } }, icon('trash')))), els.outBody);
 
     els.ide.append(els.side, editorCol, els.splitter, out);
 
@@ -49,21 +41,16 @@
     els.stDb = h('span', { class: 'st hide-sm' });
     els.stTheme = h('button', { onclick: () => S.app.toggleTheme() });
     els.stCloud = h('span', { class: 'st cloud-st' });
-    root.append(els.ide, h('div', { class: 'statusbar' },
-      els.stState, els.stDialect, els.stDb, h('span', { class: 'grow' }), els.stCloud, els.stPos,
+    root.append(els.ide, h('div', { class: 'statusbar' }, els.stState, els.stDialect, els.stDb, h('span', { class: 'grow' }), els.stCloud, els.stPos,
       h('span', { class: 'st hide-sm' }, 'UTF-8'), h('span', { class: 'st hide-sm' }, 'SQL')));
 
     cm = U.codeEditor(els.host, { onRun: () => run() });
     cm.addKeyMap({
-      'Ctrl-S': () => saveProject(), 'Cmd-S': () => saveProject(),
-      'Shift-Ctrl-Enter': () => run('all'),
+      'Ctrl-S': () => saveProject(), 'Cmd-S': () => saveProject(), 'Shift-Ctrl-Enter': () => run('all'),
       'Ctrl-F': () => toggleSide('search', true), 'Cmd-F': () => toggleSide('search', true),
       'Ctrl-B': () => toggleSide(side ? null : lastSide), 'Cmd-B': () => toggleSide(side ? null : lastSide),
     });
-    cm.on('cursorActivity', () => {
-      const c = cm.getCursor();
-      els.stPos.textContent = `Ln ${c.line + 1}, Col ${c.ch + 1}`;
-    });
+    cm.on('cursorActivity', () => { const c = cm.getCursor(); els.stPos.textContent = `Ln ${c.line + 1}, Col ${c.ch + 1}`; });
     cm.on('change', () => clearErrMark());
 
     buildTop();
@@ -83,16 +70,12 @@
       h('span', null, 'Run'), icon('play'), els.runFile);
     els.dialect = h('select', { class: 'select-brand', 'aria-label': 'เลือกฐานข้อมูล', onchange: (e) => changeDialect(e.target.value) },
       D.list.map((d) => h('option', { value: d.id }, d.label)));
-    topCenter = [
-      h('div', { class: 'select-wrap', title: 'เลือกฐานข้อมูล / ภาษา SQL' }, els.dialect),
-      els.runBtn,
-      h('button', { class: 'icon-btn', title: 'เมนูเพิ่มเติม: รันทุกแท็บ, Reset DB, ดาวน์โหลด…', onclick: (e) => moreMenu(e.currentTarget) }, icon('more')),
-    ];
+    topCenter = [h('div', { class: 'select-wrap', title: 'เลือกฐานข้อมูล / ภาษา SQL' }, els.dialect), els.runBtn,
+      h('button', { class: 'icon-btn', title: 'เมนูเพิ่มเติม: รันทุกแท็บ, Reset DB, ดาวน์โหลด…', onclick: (e) => moreMenu(e.currentTarget) }, icon('more')),];
     topRight = [
       h('a', { class: 'btn btn-ghost btn-sm', href: '#/templates', title: 'เลือกแม่แบบ' }, icon('template'), h('span', { class: 'btn-label' }, 'แม่แบบ')),
       h('button', { class: 'btn btn-sm', onclick: () => saveProject(), title: 'บันทึก (Ctrl + S)' }, icon('save'), h('span', { class: 'btn-label' }, 'บันทึก')),
-      h('button', { class: 'icon-btn', onclick: share, title: 'แชร์ลิงก์' }, icon('share')),
-    ];
+      h('button', { class: 'icon-btn', onclick: share, title: 'แชร์ลิงก์' }, icon('share')),];
   }
 
   function modeFor() { return D.get(ws.data.dialect).cmMode; }
@@ -120,9 +103,7 @@
     ws.files().forEach((f) => {
       const tab = h('div', {
         class: 'tab' + (f.id === active.id ? ' active' : ''), role: 'tab', 'aria-selected': String(f.id === active.id),
-        title: f.name + ' — ดับเบิลคลิกเพื่อเปลี่ยนชื่อ',
-        onclick: () => switchTo(f.id),
-        ondblclick: () => renameInline(tab, f),
+        title: f.name + ' — ดับเบิลคลิกเพื่อเปลี่ยนชื่อ', onclick: () => switchTo(f.id), ondblclick: () => renameInline(tab, f),
         onauxclick: (e) => { if (e.button === 1) closeFile(f); },
       }, icon('db', 'db-ico'), h('span', { class: 'tab-name' }, f.name),
       h('button', { class: 'close', title: 'ปิดไฟล์', 'aria-label': 'ปิด ' + f.name, onclick: (e) => { e.stopPropagation(); closeFile(f); } }, '×'));
@@ -132,18 +113,8 @@
     updateRunLabel();
     if (side === 'files') renderSide();
   }
-  function updateRunLabel() {
-    const f = ws.activeFile();
-    els.runFile.textContent = f.name;
-    els.runBtn.title = `รัน ${f.name} (Ctrl + Enter)`;
-  }
-  function switchTo(id) {
-    if (id === ws.data.activeFileId) return;
-    ws.setActive(id);
-    swapToActive();
-    renderTabs();
-    cm.focus();
-  }
+  function updateRunLabel() { const f = ws.activeFile(); els.runFile.textContent = f.name; els.runBtn.title = `รัน ${f.name} (Ctrl + Enter)`; }
+  function switchTo(id) { if (id === ws.data.activeFileId) return; ws.setActive(id); swapToActive(); renderTabs(); cm.focus(); }
   function renameInline(tab, f) {
     const nameEl = tab.querySelector('.tab-name');
     const input = h('input', { value: f.name });
@@ -164,10 +135,7 @@
     if (f.content.trim() && !(await confirmBox('ปิดไฟล์', `ปิดและลบไฟล์ <b>${U.esc(f.name)}</b> ออกจาก workspace?`, 'ปิดไฟล์', true))) return;
     ws.removeFile(f.id);
   }
-  function newFile(name, content) {
-    ws.addFile(name || 'query.sql', content || '');
-    cm.focus();
-  }
+  function newFile(name, content) { ws.addFile(name || 'query.sql', content || ''); cm.focus(); }
 
   function run(mode) {
     const f = ws.activeFile();
@@ -202,9 +170,7 @@
     const ln = err.line - 1;
     if (ln >= 0 && ln < cm.lineCount()) errMark = cm.addLineClass(ln, 'background', 'cm-error-line');
   }
-  function clearErrMark() {
-    if (errMark) { try { cm.removeLineClass(errMark, 'background', 'cm-error-line'); } catch (e) {  } errMark = null; }
-  }
+  function clearErrMark() { if (errMark) { try { cm.removeLineClass(errMark, 'background', 'cm-error-line'); } catch (e) {  } errMark = null; } }
   function setState(s) {
     els.stState.className = 'st ' + (s === 'ok' ? 'ok' : s === 'err' ? 'err' : '');
     els.stState.innerHTML = '';
@@ -213,19 +179,13 @@
     else els.stState.append(icon('checkCircle'), s === 'ok' ? 'Done' : 'Ready');
   }
 
-  function setOutTab(t) {
-    outTab = t;
-    els.outTabIO.classList.toggle('active', t === 'io');
-    els.outTabDB.classList.toggle('active', t === 'db');
-    renderOut();
-  }
+  function setOutTab(t) { outTab = t; els.outTabIO.classList.toggle('active', t === 'io'); els.outTabDB.classList.toggle('active', t === 'db'); renderOut(); }
   function renderOut() {
     const body = els.outBody;
     body.innerHTML = '';
     if (outTab === 'db') return renderDbOverview(body);
     if (!lastOut) {
-      body.append(h('div', { class: 'out-label' }, 'Output:'),
-        h('div', { class: 'out-placeholder' }, 'Click on RUN button to see the output'),
+      body.append(h('div', { class: 'out-label' }, 'Output:'), h('div', { class: 'out-placeholder' }, 'Click on RUN button to see the output'),
         h('p', { class: 'muted small', style: { marginTop: '18px', lineHeight: '1.7' } },
           'ปุ่ม Run จะรันเฉพาะแท็บที่เปิดอยู่ (', h('b', null, ws.activeFile().name), ') · ',
           h('kbd', null, 'Ctrl'), ' + ', h('kbd', null, 'Enter'), ' เพื่อรัน · เลือกข้อความแล้วรันเฉพาะส่วนนั้นได้'));
@@ -252,10 +212,8 @@
     }
     sch.forEach((t) => {
       const slot = h('div', { class: 'muted small' }, 'กำลังโหลด…');
-      body.append(h('div', { class: 'tbl-card' },
-        h('h3', null, h('a', { href: '#/tables/' + encodeURIComponent(t.name) }, t.name),
-          h('span', { class: 'meta' }, `${t.type === 'view' ? 'VIEW · ' : ''}${t.rowCount ?? '?'} แถว${t.rowCount > 5 ? ' · แสดง 5 แถวแรก' : ''}`)),
-        slot));
+      body.append(h('div', { class: 'tbl-card' }, h('h3', null, h('a', { href: '#/tables/' + encodeURIComponent(t.name) }, t.name),
+          h('span', { class: 'meta' }, `${t.type === 'view' ? 'VIEW · ' : ''}${t.rowCount ?? '?'} แถว${t.rowCount > 5 ? ' · แสดง 5 แถวแรก' : ''}`)), slot));
       ws.tableData(t.name, 5).then((d) => slot.replaceWith(U.dataGrid(d.columns, d.rows, { numeric: d.numeric })))
         .catch((e) => { slot.textContent = e.message; });
     });
@@ -336,10 +294,8 @@
     q.addEventListener('input', highlight);
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') find(e.shiftKey); });
     body.append(h('div', { style: { display: 'grid', gap: '8px', padding: '4px' } }, q, r,
-      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
-        h('button', { class: 'btn btn-xs', onclick: () => find(false) }, 'ถัดไป'),
-        h('button', { class: 'btn btn-xs', onclick: () => find(true) }, 'ก่อนหน้า'),
-        h('button', { class: 'btn btn-xs', onclick: () => {
+      h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } }, h('button', { class: 'btn btn-xs', onclick: () => find(false) }, 'ถัดไป'),
+        h('button', { class: 'btn btn-xs', onclick: () => find(true) }, 'ก่อนหน้า'), h('button', { class: 'btn btn-xs', onclick: () => {
           if (!q.value) return;
           const c = cm.getSearchCursor(q.value, CodeMirror.Pos(0, 0), { caseFold: true });
           let n = 0;
@@ -352,9 +308,7 @@
   function sideDb(body, head) {
     head.append(h('button', { class: 'icon-btn', title: 'รีเฟรช', onclick: renderSide }, icon('refresh')));
     const sch = ws.schema();
-    if (!sch.length) {
-      body.append(h('div', { class: 'side-empty' }, 'ยังไม่มีตาราง — รัน init.sql หรือเลือกแม่แบบ'));
-    }
+    if (!sch.length) { body.append(h('div', { class: 'side-empty' }, 'ยังไม่มีตาราง — รัน init.sql หรือเลือกแม่แบบ')); }
     sch.forEach((t) => {
       const cols = h('div', { class: 'tree-cols' }, t.columns.map((c) => h('div', { title: 'คลิกเพื่อแทรกชื่อคอลัมน์', onclick: () => insert(c.name) },
         h('span', null, (c.pk ? '🔑 ' : '') + c.name), h('span', { class: 't' }, c.type.toLowerCase()))));
@@ -378,8 +332,7 @@
     if (!list.length) body.append(h('div', { class: 'side-empty' }, 'ยังไม่มีประวัติการรัน'));
     list.forEach((it) => body.append(h('button', { class: 'hist-item', title: 'คลิกเพื่อเปิดโค้ดนี้ในแท็บใหม่', onclick: () => newFile('history.sql', it.code) },
       h('div', { class: 'top' }, h('span', null, h('span', { class: 'dot ' + (it.ok ? 'ok' : 'err') }), ' ', it.file),
-        h('span', null, new Date(it.t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }))),
-      h('pre', null, it.code.trim().slice(0, 160)))));
+        h('span', null, new Date(it.t).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }))), h('pre', null, it.code.trim().slice(0, 160)))));
   }
 
   function sideSettings(body) {
@@ -408,37 +361,27 @@
       refreshMeta();
     };
     urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') testUrl(); });
-    body.append(
-      h('div', { class: 'side-section' }, 'เซิร์ฟเวอร์ SQL Server จริง'),
+    body.append(h('div', { class: 'side-section' }, 'เซิร์ฟเวอร์ SQL Server จริง'),
       h('div', { style: { display: 'grid', gap: '6px', margin: '4px' } }, urlInput,
         h('button', { class: 'btn btn-xs', onclick: testUrl }, 'บันทึกและทดสอบการเชื่อมต่อ')), urlInfo,
       h('p', { class: 'muted small', style: { margin: '0 6px 10px', lineHeight: '1.6' } }, 'ใช้เมื่อเลือก "SQL Server (เซิร์ฟเวอร์จริง)" ที่ปุ่มเลือกฐานข้อมูล — เปิดเซิร์ฟเวอร์ด้วย node server/server.js'),
-      h('div', { class: 'side-section' }, 'การรัน'),
-      row('โหมดการรัน', modeSel),
+      h('div', { class: 'side-section' }, 'การรัน'), row('โหมดการรัน', modeSel),
       h('p', { class: 'muted small', style: { margin: '0 6px 8px', lineHeight: '1.6' } }, 'ทั้งสองโหมด ปุ่ม Run จะรันเฉพาะแท็บที่เปิดอยู่เสมอ'),
-      row('ขนาดตัวอักษร', fontSel),
-      chk('wrap', 'ตัดบรรทัดอัตโนมัติ (word wrap)', (v) => cm.setOption('lineWrapping', v)),
+      row('ขนาดตัวอักษร', fontSel), chk('wrap', 'ตัดบรรทัดอัตโนมัติ (word wrap)', (v) => cm.setOption('lineWrapping', v)),
       chk('autocomplete', 'แนะนำคำอัตโนมัติขณะพิมพ์', () => toast('มีผลเมื่อรีโหลดหน้า')),
-      h('div', { style: { margin: '18px 4px', display: 'grid', gap: '8px' } },
-        h('button', { class: 'btn btn-sm', onclick: shortcuts }, 'คีย์ลัดทั้งหมด'),
+      h('div', { style: { margin: '18px 4px', display: 'grid', gap: '8px' } }, h('button', { class: 'btn btn-sm', onclick: shortcuts }, 'คีย์ลัดทั้งหมด'),
         h('button', { class: 'btn btn-sm btn-danger', onclick: resetDbAsk }, icon('reset'), 'Reset ฐานข้อมูล')));
   }
 
   function moreMenu(anchor) {
-    popupMenu(anchor, [
-      { label: 'รันเฉพาะส่วนที่เลือก', icon: 'play', key: 'Ctrl+Enter', onClick: () => run('selection') },
+    popupMenu(anchor, [{ label: 'รันเฉพาะส่วนที่เลือก', icon: 'play', key: 'Ctrl+Enter', onClick: () => run('selection') },
       { label: 'รันทั้งไฟล์ (ไม่สนส่วนที่เลือก)', icon: 'play', onClick: () => run('file') },
       { label: 'รันทุกแท็บตามลำดับ (init.sql ก่อน)', icon: 'files', key: 'Ctrl+Shift+Enter', onClick: () => run('all') },
-      { label: 'Reset ฐานข้อมูล', icon: 'reset', danger: true, onClick: resetDbAsk },
-      '-',
-      { label: 'ไฟล์ใหม่', icon: 'plus', onClick: () => newFile() },
+      { label: 'Reset ฐานข้อมูล', icon: 'reset', danger: true, onClick: resetDbAsk }, '-', { label: 'ไฟล์ใหม่', icon: 'plus', onClick: () => newFile() },
       { label: 'อัปโหลดไฟล์ .sql', icon: 'upload', onClick: uploadFile },
       { label: 'ดาวน์โหลดไฟล์นี้', icon: 'download', onClick: () => { const f = ws.activeFile(); U.downloadText(f.name, f.content, 'application/sql'); } },
       { label: 'ดาวน์โหลดทุกไฟล์รวมกัน', icon: 'download', onClick: () => U.downloadText((ws.data.name || 'project') + '.sql', ws.files().map((f) => `-- ===== ${f.name} =====\n${f.content}`).join('\n\n'), 'application/sql') },
-      '-',
-      { label: 'บันทึกเป็นโปรเจกต์ใหม่…', icon: 'save', onClick: () => saveProject(true) },
-      { label: 'คีย์ลัด', icon: 'key', onClick: shortcuts },
-    ]);
+      '-', { label: 'บันทึกเป็นโปรเจกต์ใหม่…', icon: 'save', onClick: () => saveProject(true) }, { label: 'คีย์ลัด', icon: 'key', onClick: shortcuts },]);
   }
   async function resetDbAsk() {
     if (await confirmBox('Reset ฐานข้อมูล', 'ลบตารางและข้อมูลทั้งหมดในฐานข้อมูลของ workspace นี้ (โค้ดในแท็บไม่หาย)<br>รันไฟล์ init.sql ใหม่ได้ภายหลัง', 'Reset', true)) {
@@ -470,10 +413,7 @@
     } else toast(`เปลี่ยนเป็น ${D.get(d).label}`);
     refreshMeta();
   }
-  async function uploadFile() {
-    const f = await U.pickFile('.sql,.txt');
-    if (f) newFile(f.name, f.text);
-  }
+  async function uploadFile() { const f = await U.pickFile('.sql,.txt'); if (f) newFile(f.name, f.text); }
   async function saveProject(asNew) {
     if (S.cloud && S.cloud.loggedIn) return saveCloud(asNew);
     let name = ws.data.name;
@@ -601,22 +541,14 @@
 
   S.pages = S.pages || {};
   S.pages.editor = {
-    init(el) { root = el; build(); },
-    show(route) {
+    init(el) { root = el; build(); }, show(route) {
       setTimeout(() => { cm.refresh(); }, 0);
       refreshMeta();
       const s = route.query.get('s');
       if (s) openShared(s);
       else if (route.query.get('run') === '1') { history.replaceState(null, '', '#/editor'); run('file'); }
-    },
-    top() { return { center: topCenter, right: topRight }; },
-    onTheme() { refreshMeta(); },
-    insertSnippet(code) { cm.replaceSelection(code); },
-    newTab(name, content, runNow) {
-      newFile(name, content);
-      if (runNow) setTimeout(() => run('file'), 30);
-    },
-    resetOutput() { lastOut = null; renderOut(); },
+    }, top() { return { center: topCenter, right: topRight }; }, onTheme() { refreshMeta(); }, insertSnippet(code) { cm.replaceSelection(code); },
+    newTab(name, content, runNow) { newFile(name, content); if (runNow) setTimeout(() => run('file'), 30); }, resetOutput() { lastOut = null; renderOut(); },
     get cm() { return cm; },
   };
 })(window.SBAC);

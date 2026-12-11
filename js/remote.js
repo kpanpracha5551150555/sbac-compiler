@@ -30,17 +30,11 @@
   }
 
   const remote = {
-    cache: [],
-    info: null,
-    status: 'unknown',
+    cache: [], info: null, status: 'unknown',
 
     url() { return String(store.settings().serverUrl || (location.port === '5199' ? location.origin : DEFAULT_URL)).trim().replace(/\/+$/, ''); },
     defaultUrl: DEFAULT_URL,
-    session() {
-      let s = store.get('remoteSession', null);
-      if (!s || !/^[a-z0-9]{8,32}$/.test(s)) { s = randomId(); store.set('remoteSession', s); }
-      return s;
-    },
+    session() { let s = store.get('remoteSession', null); if (!s || !/^[a-z0-9]{8,32}$/.test(s)) { s = randomId(); store.set('remoteSession', s); } return s; },
 
     async call(path, body, timeoutMs) {
       const ctrl = new AbortController();
@@ -48,9 +42,7 @@
       let res;
       try {
         res = await fetch(this.url() + path, {
-          method: body ? 'POST' : 'GET',
-          headers: body ? { 'Content-Type': 'application/json' } : undefined,
-          body: body ? JSON.stringify(body) : undefined,
+          method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined,
           signal: ctrl.signal,
         });
       } catch (e) {
@@ -73,13 +65,7 @@
       return json;
     },
 
-    async health() {
-      const r = await this.call('/api/health', null, 10000);
-      this.info = r.server;
-      this.limits = r.limits;
-      return r;
-    },
-    async run(code) {
+    async health() { const r = await this.call('/api/health', null, 10000); this.info = r.server; this.limits = r.limits; return r; }, async run(code) {
       try {
         const r = await this.call('/api/run', { session: this.session(), code });
         if (r.schema) this.cache = r.schema;
@@ -88,20 +74,9 @@
       } catch (e) {
         return { ok: false, ms: 0, statements: 0, items: [{ kind: 'error', message: e.message, hint: e.hint || null }] };
       }
-    },
-    async reset() {
-      const r = await this.call('/api/reset', { session: this.session() });
-      this.cache = r.schema || [];
-    },
-    async refresh() {
-      const r = await this.call('/api/schema', { session: this.session() });
-      this.cache = r.schema || [];
-      return this.cache;
-    },
-    async table(name, limit) {
-      return this.call('/api/table', { session: this.session(), name, limit });
-    },
-  };
+    }, async reset() { const r = await this.call('/api/reset', { session: this.session() }); this.cache = r.schema || []; },
+    async refresh() { const r = await this.call('/api/schema', { session: this.session() }); this.cache = r.schema || []; return this.cache; },
+    async table(name, limit) { return this.call('/api/table', { session: this.session(), name, limit }); }, };
 
   S.remote = remote;
   S.hintForMssql = hintForMssql;
