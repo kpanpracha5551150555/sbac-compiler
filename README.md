@@ -1,3 +1,5 @@
+![ER diagram ของฐานข้อมูล SBAC Compiler](docs/database-erd.svg)
+
 # SBAC Compiler
 
 เว็บเขียนและรัน SQL ออนไลน์ หน้าตาแบบ OneCompiler (SQL Server) ที่ต่อยอดด้วย **แม่แบบ**, **บทเรียน**, **หน้าตาราง** และ **แบบฝึกหัด**
